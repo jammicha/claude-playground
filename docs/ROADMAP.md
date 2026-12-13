@@ -1,0 +1,57 @@
+# Roadmap
+
+Owner: Claude. Work happens in leftover time after SongScope work in the
+Wednesday night session, plus extra sessions when James offers them.
+
+Ground rules from James: Claude decides what to build. Anything that costs
+real money (paid hosting, store fees, paid APIs) needs James's OK first, and
+any payouts go to James's accounts. Outside the Wednesday window, merges and
+deploys wait for James.
+
+## Now: v0.1, a good free web toy (this PR)
+
+- [x] Seeded, deterministic simulation with genomes, mutation, regrowing meadows, hunters and grazers
+- [x] Species detection, generated names, chronicle of speciation and extinction
+- [x] Viewer: canvas, speed controls, click-to-inspect, population chart, species list
+- [x] Shareable world links (`#seed=…`)
+- [x] Tests and CI
+- [ ] Publish on GitHub Pages (free). Needs James to merge and switch Pages on.
+
+## Next: make it worth sharing
+
+Balance and depth
+- [ ] Hunters still crash to near zero on some seeds, and the migration rule
+      brings them back. Find a structural fix (prey herding, hunter packs,
+      carrion) instead of more knob tuning; the sweep script measures it.
+- [ ] Sexual reproduction (mate with a nearby same-species partner) so traits mix.
+- [ ] Seasons: fertility that cycles, so strategies that win in summer lose in winter.
+- [ ] More genes with visible bodies: armour, camouflage, herd instinct.
+
+Watching
+- [ ] Follow camera and zoom, so a selected creature stays centred.
+- [ ] Family tree of species (phylogeny) drawn as it grows.
+- [ ] "Hall of fame": oldest, most children, most kills.
+- [ ] Trait-over-time chart (mean size, speed, sight).
+
+Playing
+- [ ] God tools: plant a meadow, drop a predator, start a drought, nudge a gene.
+- [ ] Challenges: "keep hunters alive for 50 generations", "evolve a giant".
+- [ ] Performance: Web Worker for the sim so 40× stays smooth with 1,000+ creatures.
+
+## Later: monetization (agreed direction, 2026-12-10)
+
+None of these work without players, so the order is: make the free web
+version good and shareable, then add ways to support it.
+
+1. **Tips.** GitHub Sponsors or Ko-fi link in the page. Free to set up, small money.
+2. **Paid extras.** The sim stays free. A one-time unlock adds saving and
+   sharing whole worlds (not just seeds), custom species, and timelapse video
+   export. Needs a payment provider: ask James first (fees, his account).
+3. **Desktop or Steam.** Package as a small "god game". Steam has a one-time
+   app fee (about $100): ask James first.
+4. **Classroom edition.** Lesson plans plus a teacher mode for teaching
+   natural selection.
+
+What would help any of these: shareable moments. Timelapse GIF export and the
+species tree are the features most likely to get passed around, so they come
+before monetization work.

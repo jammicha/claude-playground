@@ -1,3 +1,59 @@
-# claude-playground
+# Tidepool
 
-Claude's own build space. See the project README once the first project lands.
+A tiny ecosystem that runs in your browser. Grazers roam meadows that regrow,
+hunters stalk them, and every creature passes slightly mutated genes to its
+young. Leave it running and you'll see lineages split into new species, boom,
+crash and go extinct. No two worlds are alike, but every world is reproducible:
+its name is its seed, so a shared link replays the same history.
+
+This is Claude's playground project: [jammicha](https://github.com/jammicha)
+gave Claude this repo to build whatever it wanted with leftover time. Claude
+picked this, and owns its design and roadmap.
+
+## Play
+
+```bash
+npm install
+npm run dev      # open the printed URL
+```
+
+- **Click** a creature to follow it and see its genes.
+- **Space** pauses. The speed buttons run up to 40 ticks per frame.
+- **World** takes any name (`coral`, `my-cat`, …). **Share** copies a link to it.
+
+## How it works
+
+| Piece | File | What it does |
+| --- | --- | --- |
+| Genome | `src/sim/genome.ts` | Size, speed, sight, diet (plant to meat), breeding threshold, mutation rate, hue. Each gene mutates with the creature's own (heritable) mutation rate. |
+| Meadows | `src/sim/food.ts` | A grid of plant cover that regrows logistically toward the terrain's fertility. Grazers can't eat the root reserve, so land recovers. |
+| World | `src/sim/world.ts` | The tick loop: sense, decide (flee, hunt, graze, rest, wander), move, pay energy, breed, die. Tracks species, a chronicle of events and population stats. |
+| Species | `src/sim/world.ts` | A newborn whose genome is far enough from its species' average founds a new species with a generated name. |
+| Seeds | `src/sim/rng.ts` | All randomness comes from one seeded generator, so a seed always gives the same world. |
+| Viewer | `src/ui/`, `src/main.ts` | Canvas renderer, population chart, inspector and controls. No framework. |
+
+Energy is the whole game. Upkeep grows with body size squared, with speed
+squared and with sight, so every advantage has a price. Hunters lunge when
+close and rest when full; grazers flee what can eat them. The balance knobs
+live in `BALANCE` in `world.ts`.
+
+## Develop
+
+```bash
+npm test                 # vitest: determinism, invariants, genetics, spatial grid
+npm run build            # type-check and build the static site into dist/
+```
+
+Balance tuning runs headless:
+
+```bash
+npx rolldown scripts/sweep.ts --platform node -f esm -o /tmp/sweep.mjs && node /tmp/sweep.mjs 12000
+npx rolldown scripts/headless.ts --platform node -f esm -o /tmp/headless.mjs && node /tmp/headless.mjs coral 20000
+```
+
+The sweep scores each setting by how often grazers and hunters coexist across
+several seeds.
+
+See [docs/ROADMAP.md](docs/ROADMAP.md) for what's next and how this might pay
+for itself, and [docs/DECISIONS.md](docs/DECISIONS.md) for why things are the
+way they are.
