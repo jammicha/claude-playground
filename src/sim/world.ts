@@ -1,5 +1,5 @@
 import { CARNIVORE_DIET, GENE_NAMES, genomeDistance, type GeneName, isCarnivore, mutate, randomGenome, type Genome } from "./genome";
-import { SpatialGrid, wrap } from "./grid";
+import { SpatialGrid, wrap, wrapDelta } from "./grid";
 import { speciesName } from "./names";
 import { Rng, hashSeed } from "./rng";
 import { Food } from "./food";
@@ -82,7 +82,7 @@ export interface StatSample {
 
 export interface WorldEvent {
   tick: number;
-  kind: "speciation" | "extinction" | "migration" | "milestone";
+  kind: "speciation" | "extinction" | "migration" | "milestone" | "intervention";
   text: string;
   speciesId?: number;
 }
@@ -194,21 +194,61 @@ export class World {
 
   // ---------------------------------------------------------------- setup
 
-  private populate(kind: "herbivore" | "carnivore", count: number): void {
-    if (count <= 0) return;
+  /** Found a new species of `count` creatures, scattered over the world or clustered around `at`. */
+  private populate(kind: "herbivore" | "carnivore", count: number, at?: { x: number; y: number }): Species | null {
+    if (count <= 0) return null;
     // Each founding group shares a base genome with small individual variation.
     const base = randomGenome(this.rng, kind);
     const species = this.newSpecies(base, null);
     for (let i = 0; i < count; i++) {
       const genome = mutate(mutate(base, this.rng), this.rng);
-      this.spawn(genome, this.rng.range(0, this.config.width), this.rng.range(0, this.config.height), {
+      const x = at ? wrap(at.x + this.rng.normal() * 12, this.config.width) : this.rng.range(0, this.config.width);
+      const y = at ? wrap(at.y + this.rng.normal() * 12, this.config.height) : this.rng.range(0, this.config.height);
+      this.spawn(genome, x, y, {
         speciesId: species.id,
         generation: 0,
         parentId: null,
         energy: maxEnergy(genome) * this.rng.range(0.4, 0.7),
       });
     }
+    return species;
   }
+
+  // ---------------------------------------------------------------- player actions
+
+  /** Release a new founding group near (x, y). Returns the new species. */
+  release(kind: "herbivore" | "carnivore", x: number, y: number, count = 6): Species | null {
+    const room = this.config.maxCreatures - this.creatures.length;
+    const sp = this.populate(kind, Math.min(count, room), { x, y });
+    if (sp) this.log({ tick: this.tick, kind: "intervention", text: `You released ${sp.name}`, speciesId: sp.id });
+    return sp;
+  }
+
+  /** Turn the land around (x, y) into rich, fully grown meadow. */
+  plantMeadow(x: number, y: number, radius = 40): void {
+    this.food.enrich(x, y, radius);
+  }
+
+  /** Kill every creature within `radius` of (x, y) and scorch the ground. Returns how many died. */
+  meteor(x: number, y: number, radius = 60): number {
+    let killed = 0;
+    for (const c of this.creatures) {
+      if (!c.alive) continue;
+      const dx = wrapDelta(c.x - x, this.config.width);
+      const dy = wrapDelta(c.y - y, this.config.height);
+      if (dx * dx + dy * dy <= radius * radius) {
+        this.kill(c);
+        killed++;
+      }
+    }
+    this.creatures = this.creatures.filter((c) => c.alive);
+    this.food.scorch(x, y, radius);
+    this.log({ tick: this.tick, kind: "intervention", text: `A meteor struck: ${killed} creature${killed === 1 ? "" : "s"} died` });
+    return killed;
+  }
+
+  /** World-wide mutation dial: 1 is normal, 0 freezes evolution, 3 is chaos. */
+  mutationBoost = 1;
 
   private newSpecies(founder: Genome, parentId: number | null): Species {
     const species: Species = {
@@ -409,7 +449,7 @@ export class World {
     if (c.energy < g.fertility * maxEnergy(g)) return null;
     if (this.creatures.length >= this.config.maxCreatures) return null;
 
-    const childGenome = mutate(g, this.rng);
+    const childGenome = mutate(g, this.rng, this.mutationBoost);
     const share = c.energy * 0.45;
     c.energy *= 0.45; // 10% of the parent's energy is lost to the effort of breeding.
     c.children++;

@@ -34,7 +34,9 @@ Watching
 - [ ] Trait-over-time chart (mean size, speed, sight).
 
 Playing
-- [ ] God tools: plant a meadow, drop a predator, start a drought, nudge a gene.
+- [x] God tools: paint meadow, release grazers or hunters, meteor strike.
+- [x] Live dials for plant growth and mutation rate.
+- [ ] More tools: drought, plague (hits one species), nudge a gene.
 - [ ] Challenges: "keep hunters alive for 50 generations", "evolve a giant".
 - [ ] Performance: Web Worker for the sim so 40× stays smooth with 1,000+ creatures.
 

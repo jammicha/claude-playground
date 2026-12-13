@@ -1,12 +1,30 @@
 import { isCarnivore } from "../sim/genome";
 import { bodyRadius, maxEnergy, type Creature, type World } from "../sim/world";
 
+/** Where the current tool would act, drawn as a ring under the pointer. */
+export interface Brush {
+  x: number;
+  y: number;
+  radius: number;
+  color: string;
+}
+
+interface Flash {
+  x: number;
+  y: number;
+  radius: number;
+  start: number;
+}
+
+const FLASH_MS = 700;
+
 /** Draws a world onto a canvas, scaled to fit, with an optional selected creature highlighted. */
 export class Renderer {
   private readonly ctx: CanvasRenderingContext2D;
   private background: HTMLCanvasElement | null = null;
   private backgroundFor: World | null = null;
   private image: ImageData | null = null;
+  private flashes: Flash[] = [];
   scale = 1;
   offsetX = 0;
   offsetY = 0;
@@ -35,7 +53,12 @@ export class Renderer {
     return { x: (cssX * dpr - this.offsetX) / this.scale, y: (cssY * dpr - this.offsetY) / this.scale };
   }
 
-  draw(world: World, selected: Creature | undefined): void {
+  /** Show a meteor impact at a world position. */
+  flash(x: number, y: number, radius: number): void {
+    this.flashes.push({ x, y, radius, start: performance.now() });
+  }
+
+  draw(world: World, selected: Creature | undefined, brush?: Brush): void {
     const { ctx, canvas } = this;
     const { width, height } = world.config;
     this.scale = Math.min(canvas.width / width, canvas.height / height);
@@ -66,6 +89,24 @@ export class Renderer {
       ctx.arc(selected.x, selected.y, selected.genome.sense, 0, Math.PI * 2);
       ctx.stroke();
       ctx.setLineDash([]);
+    }
+
+    const now = performance.now();
+    this.flashes = this.flashes.filter((f) => now - f.start < FLASH_MS);
+    for (const f of this.flashes) {
+      const t = (now - f.start) / FLASH_MS;
+      ctx.fillStyle = `rgba(255, 170, 60, ${0.55 * (1 - t)})`;
+      ctx.beginPath();
+      ctx.arc(f.x, f.y, f.radius * (0.6 + 0.6 * t), 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    if (brush) {
+      ctx.strokeStyle = brush.color;
+      ctx.lineWidth = 1.5 / this.scale;
+      ctx.beginPath();
+      ctx.arc(brush.x, brush.y, brush.radius, 0, Math.PI * 2);
+      ctx.stroke();
     }
   }
 

@@ -2,6 +2,15 @@
 
 Short log of choices and why, newest first.
 
+## 2026-12-13: interactivity
+
+- **God tools before cameras or challenges.** Letting the player cause booms,
+  crashes and new species is the fastest route from "screensaver" to "toy".
+  Tools go through the world's seeded RNG, so a world plus the same actions
+  stays reproducible, but a touched world no longer matches its plain seed link.
+- **Released creatures found a new species** so their fate is easy to follow
+  in the species list and the chronicle.
+
 ## 2026-12-13: v0.1 foundation
 
 - **What to build.** An evolving ecosystem toy. James asked that the
