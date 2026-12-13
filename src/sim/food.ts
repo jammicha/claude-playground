@@ -1,0 +1,84 @@
+import type { Terrain } from "./terrain";
+
+/**
+ * Plant cover as a grid of meadow cells. Each cell regrows logistically
+ * toward a capacity set by the terrain's fertility, and grazers eat from the
+ * cell they stand on, down to a root reserve they can't reach. Grazed cells
+ * regrow from that reserve, so herds must keep moving, and the map shows where
+ * they have been.
+ */
+/** Share of each cell's capacity that grazers can't eat. */
+export const ROOT_RESERVE = 0.25;
+
+export class Food {
+  readonly cols: number;
+  readonly rows: number;
+  readonly cellW: number;
+  readonly cellH: number;
+  readonly biomass: Float32Array;
+  readonly capacity: Float32Array;
+  private totalCapacity = 0;
+
+  constructor(
+    readonly width: number,
+    readonly height: number,
+    terrain: Terrain,
+    readonly maxBiomass: number,
+    readonly growth: number,
+    cellSize = 10,
+  ) {
+    this.cols = Math.ceil(width / cellSize);
+    this.rows = Math.ceil(height / cellSize);
+    this.cellW = width / this.cols;
+    this.cellH = height / this.rows;
+    this.biomass = new Float32Array(this.cols * this.rows);
+    this.capacity = new Float32Array(this.cols * this.rows);
+    for (let cy = 0; cy < this.rows; cy++) {
+      for (let cx = 0; cx < this.cols; cx++) {
+        const f = terrain.fertility((cx + 0.5) * this.cellW, (cy + 0.5) * this.cellH);
+        const i = cy * this.cols + cx;
+        // Even barren ground grows a little, so deserts are crossable rather than lethal walls.
+        this.capacity[i] = maxBiomass * (0.08 + 0.92 * f);
+        this.biomass[i] = this.capacity[i]! * 0.8;
+        this.totalCapacity += this.capacity[i]!;
+      }
+    }
+  }
+
+  index(x: number, y: number): number {
+    const cx = ((Math.floor(x / this.cellW) % this.cols) + this.cols) % this.cols;
+    const cy = ((Math.floor(y / this.cellH) % this.rows) + this.rows) % this.rows;
+    return cy * this.cols + cx;
+  }
+
+  /** Plant matter a grazer could eat at (x, y): everything above the root reserve. */
+  at(x: number, y: number): number {
+    const i = this.index(x, y);
+    return Math.max(0, this.biomass[i]! - this.capacity[i]! * ROOT_RESERVE);
+  }
+
+  /** Remove up to `amount` from the cell at (x, y), never below the root reserve; returns what was eaten. */
+  graze(x: number, y: number, amount: number): number {
+    const i = this.index(x, y);
+    const eaten = Math.min(Math.max(0, this.biomass[i]! - this.capacity[i]! * ROOT_RESERVE), amount);
+    this.biomass[i]! -= eaten;
+    return eaten;
+  }
+
+  /** One tick of logistic regrowth, plus a trickle so bare cells can restart. */
+  grow(): void {
+    const r = this.growth;
+    for (let i = 0; i < this.biomass.length; i++) {
+      const cap = this.capacity[i]!;
+      const b = this.biomass[i]!;
+      this.biomass[i] = Math.min(cap, b + r * b * (1 - b / cap) + r * 0.02 * cap);
+    }
+  }
+
+  /** Share of total capacity currently grown, 0..1. */
+  cover(): number {
+    let sum = 0;
+    for (let i = 0; i < this.biomass.length; i++) sum += this.biomass[i]!;
+    return sum / this.totalCapacity;
+  }
+}

@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="description" content="Tidepool: a tiny ecosystem in your browser where creatures eat, hunt, breed and evolve into new species." />
+    <title>Tidepool · watch life evolve</title>
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><circle cx='16' cy='16' r='14' fill='%23050b14'/><circle cx='12' cy='14' r='5' fill='%235ec8e5'/><circle cx='21' cy='19' r='4' fill='%23ff6b6b'/></svg>" />
+    <link rel="stylesheet" href="/src/style.css" />
+  </head>
+  <body>
+    <header class="bar">
+      <h1>Tidepool</h1>
+      <div class="controls">
+        <button id="play" title="Pause or play (Space)">Pause</button>
+        <div class="speeds" role="group" aria-label="Simulation speed">
+          <button data-speed="1">1×</button>
+          <button data-speed="3" class="active">3×</button>
+          <button data-speed="10">10×</button>
+          <button data-speed="40">40×</button>
+        </div>
+        <form id="seed-form" class="seed">
+          <label for="seed">World</label>
+          <input id="seed" name="seed" autocomplete="off" spellcheck="false" maxlength="64" />
+          <button type="submit">Go</button>
+        </form>
+        <button id="new-world" title="Start a new random world">New world</button>
+        <button id="share" title="Copy a link to this world">Share</button>
+      </div>
+    </header>
+
+    <main>
+      <div class="stage">
+        <canvas id="world" aria-label="The simulated world. Click a creature to inspect it."></canvas>
+        <p class="hint" id="hint">Click any creature to follow it.</p>
+      </div>
+
+      <aside class="panel">
+        <section>
+          <dl class="stats" id="stats"></dl>
+        </section>
+
+        <section>
+          <h2>Population</h2>
+          <canvas id="chart" class="chart"></canvas>
+          <ul class="legend" id="legend"></ul>
+        </section>
+
+        <section id="inspector" hidden>
+          <h2>Selected creature <button id="deselect" class="link">Close</button></h2>
+          <div id="inspector-body"></div>
+        </section>
+
+        <section>
+          <h2>Living species</h2>
+          <ol class="species" id="species"></ol>
+        </section>
+
+        <section>
+          <h2>Chronicle</h2>
+          <ol class="events" id="events"></ol>
+        </section>
+
+        <footer class="about">
+          Every world grows from its name: share the link and a friend sees the same history unfold.
+          <a href="https://github.com/jammicha/claude-playground">Source</a>
+        </footer>
+      </aside>
+    </main>
+
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
