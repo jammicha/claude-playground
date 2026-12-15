@@ -24,7 +24,8 @@ export class Food {
     readonly height: number,
     terrain: Terrain,
     readonly maxBiomass: number,
-    readonly growth: number,
+    /** Regrowth rate; mutable so the player can turn the seasons up or down. */
+    public growth: number,
     cellSize = 10,
   ) {
     this.cols = Math.ceil(width / cellSize);
@@ -72,6 +73,43 @@ export class Food {
       const cap = this.capacity[i]!;
       const b = this.biomass[i]!;
       this.biomass[i] = Math.min(cap, b + r * b * (1 - b / cap) + r * 0.02 * cap);
+    }
+  }
+
+  /** Make every cell within `radius` of (x, y) as fertile as the richest land and fully grown. */
+  enrich(x: number, y: number, radius: number): void {
+    this.forCellsNear(x, y, radius, (i) => {
+      this.totalCapacity += this.maxBiomass - this.capacity[i]!;
+      this.capacity[i] = this.maxBiomass;
+      this.biomass[i] = this.maxBiomass;
+    });
+  }
+
+  /** Burn plant cover within `radius` down to a little of its root reserve. Land regrows over time. */
+  scorch(x: number, y: number, radius: number): void {
+    this.forCellsNear(x, y, radius, (i) => {
+      this.biomass[i] = Math.min(this.biomass[i]!, this.capacity[i]! * ROOT_RESERVE * 0.3);
+    });
+  }
+
+  private forCellsNear(x: number, y: number, radius: number, visit: (i: number) => void): void {
+    const rx = Math.ceil(radius / this.cellW);
+    const ry = Math.ceil(radius / this.cellH);
+    const cx0 = Math.floor(x / this.cellW);
+    const cy0 = Math.floor(y / this.cellH);
+    const seen = new Set<number>();
+    for (let oy = -ry; oy <= ry; oy++) {
+      for (let ox = -rx; ox <= rx; ox++) {
+        const dx = ox * this.cellW;
+        const dy = oy * this.cellH;
+        if (dx * dx + dy * dy > radius * radius) continue;
+        const cx = (((cx0 + ox) % this.cols) + this.cols) % this.cols;
+        const cy = (((cy0 + oy) % this.rows) + this.rows) % this.rows;
+        const i = cy * this.cols + cx;
+        if (seen.has(i)) continue;
+        seen.add(i);
+        visit(i);
+      }
     }
   }
 

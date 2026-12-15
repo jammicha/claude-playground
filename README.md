@@ -18,6 +18,9 @@ npm run dev      # open the printed URL
 ```
 
 - **Click** a creature to follow it and see its genes.
+- **Play god** with the tools on the map (keys 1 to 5): paint lush **meadow**,
+  release a new **grazer** or **hunter** species, or drop a **meteor**.
+- **World dials** turn plant growth (famine to plenty) and mutation (frozen to chaos) up or down live.
 - **Space** pauses. The speed buttons run up to 40 ticks per frame.
 - **World** takes any name (`coral`, `my-cat`, …). **Share** copies a link to it.
 

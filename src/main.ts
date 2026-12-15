@@ -1,7 +1,7 @@
 import { GENES, GENE_NAMES, isCarnivore } from "./sim/genome";
 import { World, maxEnergy, type Creature, type Species } from "./sim/world";
 import { CHART_LEGEND, drawPopulationChart } from "./ui/chart";
-import { Renderer } from "./ui/renderer";
+import { Renderer, type Brush } from "./ui/renderer";
 import { hashForSeed, randomSeed, seedFromHash } from "./ui/seed";
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
@@ -25,8 +25,23 @@ let speed = 3;
 let selectedId: number | null = null;
 let frame = 0;
 
+type Tool = "inspect" | "meadow" | "grazers" | "hunters" | "meteor";
+const TOOL_RADIUS: Record<Tool, number> = { inspect: 0, meadow: 40, grazers: 24, hunters: 24, meteor: 60 };
+const TOOL_COLOR: Record<Tool, string> = {
+  inspect: "transparent",
+  meadow: "rgba(139,224,122,0.8)",
+  grazers: "rgba(94,200,229,0.8)",
+  hunters: "rgba(255,107,107,0.8)",
+  meteor: "rgba(255,170,60,0.9)",
+};
+let tool: Tool = "inspect";
+let hover: { x: number; y: number } | null = null;
+let painting = false;
+let lastPaint: { x: number; y: number } | null = null;
+
 function start(seed: string): void {
   world = new World(seed);
+  applyDials();
   selectedId = null;
   seedInput.value = seed;
   if (location.hash !== hashForSeed(seed)) history.replaceState(null, "", hashForSeed(seed));
@@ -47,7 +62,9 @@ function loop(): void {
     const budgetEnd = performance.now() + 12;
     for (let i = 0; i < speed && performance.now() < budgetEnd; i++) world.step();
   }
-  renderer.draw(world, selected());
+  const brush: Brush | undefined =
+    hover && tool !== "inspect" ? { ...hover, radius: TOOL_RADIUS[tool], color: TOOL_COLOR[tool] } : undefined;
+  renderer.draw(world, selected(), brush);
   if (frame++ % 12 === 0) updatePanel();
   requestAnimationFrame(loop);
 }
@@ -133,14 +150,93 @@ function updateInspector(): void {
 
 // ------------------------------------------------------------------ input
 
-canvas.addEventListener("click", (ev) => {
+function worldPoint(ev: PointerEvent): { x: number; y: number } | null {
   const rect = canvas.getBoundingClientRect();
   const p = renderer.toWorld(ev.clientX - rect.left, ev.clientY - rect.top);
-  const hit = world.creatureAt(p.x, p.y, 14);
-  selectedId = hit ? hit.id : null;
+  const inside = p.x >= 0 && p.y >= 0 && p.x < world.config.width && p.y < world.config.height;
+  return inside ? p : null;
+}
+
+/** Apply the current tool at a world point. Meadow paints; the others act once per click. */
+function act(p: { x: number; y: number }): void {
+  switch (tool) {
+    case "inspect": {
+      const hit = world.creatureAt(p.x, p.y, 14);
+      selectedId = hit ? hit.id : null;
+      break;
+    }
+    case "meadow":
+      world.plantMeadow(p.x, p.y, TOOL_RADIUS.meadow);
+      break;
+    case "grazers":
+      world.release("herbivore", p.x, p.y, 8);
+      break;
+    case "hunters":
+      world.release("carnivore", p.x, p.y, 5);
+      break;
+    case "meteor":
+      world.meteor(p.x, p.y, TOOL_RADIUS.meteor);
+      renderer.flash(p.x, p.y, TOOL_RADIUS.meteor);
+      break;
+  }
   $("hint").hidden = true;
   updatePanel();
+}
+
+canvas.addEventListener("pointerdown", (ev) => {
+  const p = worldPoint(ev);
+  if (!p) return;
+  canvas.setPointerCapture(ev.pointerId);
+  painting = tool === "meadow";
+  lastPaint = p;
+  act(p);
 });
+
+canvas.addEventListener("pointermove", (ev) => {
+  hover = worldPoint(ev);
+  if (!painting || !hover || !lastPaint) return;
+  // Space out dabs so a drag paints a smooth stroke without redoing the same cells every event.
+  if (Math.hypot(hover.x - lastPaint.x, hover.y - lastPaint.y) < TOOL_RADIUS.meadow * 0.5) return;
+  lastPaint = hover;
+  act(hover);
+});
+
+const stopPainting = () => {
+  painting = false;
+  lastPaint = null;
+};
+canvas.addEventListener("pointerup", stopPainting);
+canvas.addEventListener("pointercancel", stopPainting);
+canvas.addEventListener("pointerleave", () => {
+  hover = null;
+});
+
+function setTool(next: Tool): void {
+  tool = next;
+  document.querySelectorAll<HTMLButtonElement>("[data-tool]").forEach((b) => b.classList.toggle("active", b.dataset.tool === next));
+  canvas.style.cursor = next === "inspect" ? "crosshair" : "none";
+}
+
+document.querySelectorAll<HTMLButtonElement>("[data-tool]").forEach((btn) => {
+  btn.addEventListener("click", () => setTool(btn.dataset.tool as Tool));
+});
+
+// ------------------------------------------------------------------ dials
+
+const growthInput = $<HTMLInputElement>("dial-growth");
+const mutationInput = $<HTMLInputElement>("dial-mutation");
+
+/** Push the dial values into the current world (also used when a new world starts). */
+function applyDials(): void {
+  const growthDial = Number(growthInput.value);
+  world.food.growth = world.config.plantGrowth * growthDial;
+  world.mutationBoost = Number(mutationInput.value);
+  $("dial-growth-value").textContent = `${growthDial}×`;
+  $("dial-mutation-value").textContent = `${world.mutationBoost}×`;
+}
+
+growthInput.addEventListener("input", applyDials);
+mutationInput.addEventListener("input", applyDials);
 
 $("deselect").addEventListener("click", () => {
   selectedId = null;
@@ -187,10 +283,14 @@ window.addEventListener("hashchange", () => {
 });
 
 window.addEventListener("keydown", (ev) => {
-  if (ev.code === "Space" && !(ev.target instanceof HTMLInputElement)) {
+  if (ev.target instanceof HTMLInputElement && ev.target.type !== "range") return;
+  if (ev.code === "Space") {
     ev.preventDefault();
     setRunning(!running);
   }
+  const tools: Tool[] = ["inspect", "meadow", "grazers", "hunters", "meteor"];
+  const n = Number(ev.key);
+  if (n >= 1 && n <= tools.length) setTool(tools[n - 1]!);
 });
 
 $("legend").replaceChildren(

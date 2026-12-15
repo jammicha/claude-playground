@@ -1,0 +1,56 @@
+import { describe, expect, it } from "vitest";
+import { wrapDelta } from "../src/sim/grid";
+import { World } from "../src/sim/world";
+
+describe("player actions", () => {
+  it("release adds a new founding species near the click", () => {
+    const w = new World("release");
+    const before = w.creatures.length;
+    const sp = w.release("carnivore", 300, 200, 6)!;
+    expect(sp.carnivore).toBe(true);
+    expect(sp.population).toBe(6);
+    expect(w.creatures.length).toBe(before + 6);
+    for (const c of w.creatures.filter((c) => c.speciesId === sp.id)) {
+      expect(Math.hypot(wrapDelta(c.x - 300, w.config.width), wrapDelta(c.y - 200, w.config.height))).toBeLessThan(80);
+    }
+    expect(w.events.at(-1)?.kind).toBe("intervention");
+  });
+
+  it("release respects the creature cap", () => {
+    const w = new World("cap", { maxCreatures: 80, initialHerbivores: 70, initialCarnivores: 8 });
+    w.release("herbivore", 10, 10, 20);
+    expect(w.creatures.length).toBeLessThanOrEqual(80);
+  });
+
+  it("meteor kills everything in range, keeps the census right, and scorches the ground", () => {
+    const w = new World("meteor");
+    w.release("herbivore", 600, 400, 10);
+    const killed = w.meteor(600, 400, 60);
+    expect(killed).toBeGreaterThanOrEqual(10);
+    for (const c of w.creatures) {
+      expect(Math.hypot(wrapDelta(c.x - 600, 1200), wrapDelta(c.y - 400, 800))).toBeGreaterThan(60);
+    }
+    for (const sp of w.species.values()) {
+      expect(sp.population).toBe(w.creatures.filter((c) => c.speciesId === sp.id).length);
+    }
+    expect(w.food.at(600, 400)).toBe(0);
+  });
+
+  it("planting a meadow makes the land as lush as it gets", () => {
+    const w = new World("meadow");
+    w.plantMeadow(100, 100, 40);
+    const i = w.food.index(100, 100);
+    expect(w.food.capacity[i]).toBe(w.config.maxBiomass);
+    expect(w.food.biomass[i]).toBe(w.config.maxBiomass);
+    expect(w.food.cover()).toBeLessThanOrEqual(1);
+  });
+
+  it("mutation boost 0 freezes evolution", () => {
+    const w = new World("frozen", { migration: false });
+    w.mutationBoost = 0;
+    const founders = new Map([...w.species.values()].map((s) => [s.id, s.founder]));
+    for (let i = 0; i < 800; i++) w.step();
+    // With no mutation every newborn is a copy, so no new species can appear.
+    expect([...w.species.keys()].every((id) => founders.has(id))).toBe(true);
+  });
+});

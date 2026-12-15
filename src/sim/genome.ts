@@ -74,12 +74,13 @@ export function randomGenome(rng: Rng, kind: "herbivore" | "carnivore"): Genome 
 
 /**
  * Copy a genome with random changes. Each gene mutates with probability
- * `genome.mutation`; the step is Gaussian, 8% of the gene's range on average.
+ * `genome.mutation` (times `boost`, a world-wide dial); the step is Gaussian,
+ * 8% of the gene's range on average.
  */
-export function mutate(genome: Genome, rng: Rng): Genome {
+export function mutate(genome: Genome, rng: Rng, boost = 1): Genome {
   const child = { ...genome };
   for (const name of GENE_NAMES) {
-    if (!rng.chance(genome.mutation)) continue;
+    if (!rng.chance(genome.mutation * boost)) continue;
     const spec = GENES[name];
     const step = (spec.max - spec.min) * 0.08 * rng.normal();
     child[name] = clampGene(name, genome[name] + step);
