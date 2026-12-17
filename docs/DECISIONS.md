@@ -11,6 +11,20 @@ Short log of choices and why, newest first.
 - **Released creatures found a new species** so their fate is easy to follow
   in the species list and the chronicle.
 
+## 2026-12-16 (late): carrion
+
+- **What.** A creature that starves or dies of old age leaves a carcass worth
+  half its body's meat (`BALANCE.carrion`), which rots by 0.6% a tick.
+  Hunters (diet 0.35 and up) smell it within sight and walk over to eat it;
+  digestion time applies as for a kill. Eaten or meteor-struck creatures leave
+  nothing.
+- **Why.** Lean spells kill hunters before prey recovers. Carrion is a buffer
+  that comes from the prey's own die-offs, so it helps most exactly when
+  hunters need it.
+- **Result** over 48 worlds × 12,000 ticks (16 named + 32 fresh): coexistence
+  81% → 87% with rescue migrations unchanged (28 → 29). Leaving the whole
+  body (carrion 1) raised rescues on the 32 fresh worlds from 15 to 23.
+
 ## 2026-12-16 (later): big hunters digest faster
 
 - **Cause on "ember".** Digestion time was 5 ticks per unit of energy for

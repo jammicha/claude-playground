@@ -100,6 +100,16 @@ export class Renderer {
       if (alone) ctx.restore();
 
       const culled = camera.zoom > 1;
+      // Carrion: small dull marks that fade as they rot.
+      for (const k of world.carcasses) {
+        if (culled && (k.x + ox < vx0 || k.x + ox > vx1 || k.y + oy < vy0 || k.y + oy > vy1)) continue;
+        const fresh = Math.min(1, k.energy / 40);
+        ctx.fillStyle = `rgba(170, 140, 120, ${0.25 + 0.45 * fresh})`;
+        ctx.beginPath();
+        ctx.arc(k.x, k.y, 1.5 + 1.5 * fresh, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
       for (const c of world.creatures) {
         if (culled && (c.x + ox < vx0 || c.x + ox > vx1 || c.y + oy < vy0 || c.y + oy > vy1)) continue;
         this.drawCreature(c, world.species.get(c.speciesId)?.founder.hue ?? c.genome.hue);

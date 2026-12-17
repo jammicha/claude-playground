@@ -10,13 +10,12 @@ const seeds = [
 if (process.env.SEEDS) seeds.splice(0, seeds.length, ...Array.from({ length: Number(process.env.SEEDS) }, (_, i) => `w${i + 1}`));
 const ticks = Number(process.argv[2] ?? 12000);
 const grid = {
-  handling: [5, 8, 12],
-  hide: [0.6, 0.9],
+  carrion: (process.env.CARRION ?? "0,0.5,1").split(",").map(Number),
 };
 
 type Knobs = Partial<typeof BALANCE> & { plantGrowth?: number };
 function* combos(): Generator<Knobs> {
-  for (const handling of grid.handling) for (const hide of grid.hide) yield { handling, hide };
+  for (const carrion of grid.carrion) yield { carrion };
 }
 
 const results: { knobs: Knobs; score: number; detail: string }[] = [];

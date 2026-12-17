@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { CARNIVORE_DIET } from "../src/sim/genome";
 import { World } from "../src/sim/world";
 
@@ -55,5 +55,39 @@ describe("digestion", () => {
     // Same meal, same energy gained, a quarter of the digestion time at twice the size.
     expect(small!.digestUntil - w.tick).toBeGreaterThan(0);
     expect(big!.digestUntil - w.tick).toBeCloseTo((small!.digestUntil - w.tick) / 4, 0);
+  });
+});
+
+describe("carrion", () => {
+  it("a creature that starves leaves a carcass that rots away", () => {
+    const w = new World("carrion", { initialCarnivores: 0, migration: false });
+    const victim = w.creatures[0]!;
+    victim.energy = -1;
+    w.step();
+    expect(victim.alive).toBe(false);
+    expect(w.carcasses.length).toBeGreaterThanOrEqual(1);
+    const k = w.carcasses.find((c) => c.x === victim.x && c.y === victim.y)!;
+    const start = k.energy;
+    for (let i = 0; i < 50; i++) w.step();
+    expect(k.energy).toBeLessThan(start);
+  });
+
+  it("an eaten creature leaves no carcass", () => {
+    const w = new World("stomach");
+    const [hunter, prey] = w.creatures;
+    hunter!.genome = { ...hunter!.genome, diet: 0.9, size: 2 };
+    prey!.genome = { ...prey!.genome, size: 0.5 };
+    const before = w.carcasses.length;
+    (w as unknown as { eatPrey(c: unknown, p: unknown): void }).eatPrey(hunter, prey);
+    expect(prey!.alive).toBe(false);
+    expect(w.carcasses.length).toBe(before);
+  });
+
+  it("hunters find and eat carrion", () => {
+    const w = new World("scavenge");
+    // scavenge is private; spying on it through a cast counts meals without changing them.
+    const spy = vi.spyOn(w as unknown as { scavenge(c: unknown, k: unknown): void }, "scavenge");
+    for (let i = 0; i < 3000; i++) w.step();
+    expect(spy.mock.calls.length).toBeGreaterThan(0);
   });
 });
