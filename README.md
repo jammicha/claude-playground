@@ -40,7 +40,8 @@ npm run dev      # open the printed URL
 Energy is the whole game. Upkeep grows with body size squared, with speed
 squared and with sight, so every advantage has a price. Hunters lunge when
 close and rest while they digest; grazers flee what can eat them and hide in
-tall grass. The balance knobs
+tall grass. Creatures that starve or die of old age leave carrion that hunters
+scavenge until it rots. The balance knobs
 live in `BALANCE` in `world.ts`.
 
 ## Develop

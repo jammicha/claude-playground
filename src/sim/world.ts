@@ -95,11 +95,24 @@ export interface WorldEvent {
   speciesId?: number;
 }
 
+/** Remains of a creature that starved or died of old age, which hunters can scavenge until it rots. */
+export interface Carcass {
+  x: number;
+  y: number;
+  /** Meat energy left; rots away a little every tick. */
+  energy: number;
+}
+
 interface Prey {
   dx: number;
   dy: number;
   d2: number;
-  ref: Creature;
+  /** A live creature to chase, or a carcass to scavenge. */
+  ref: Creature | Carcass;
+}
+
+function isCreature(t: Creature | Carcass): t is Creature {
+  return "genome" in t;
 }
 
 const STAT_INTERVAL = 10;
@@ -140,6 +153,13 @@ export const BALANCE = {
    * hunter can eat grows with its body, as its upkeep does.
    */
   handling: 8,
+  /**
+   * Share of a body's meat left as carrion when a creature starves or dies of
+   * old age (0 turns carrion off). Scavenging tides hunters over lean spells.
+   */
+  carrion: 0.5,
+  /** Share of a carcass's energy that rots away each tick. */
+  rot: 0.006,
 };
 
 export function maxEnergy(g: Genome): number {
@@ -186,6 +206,7 @@ export class World {
   tick = 0;
   readonly food: Food;
   creatures: Creature[] = [];
+  carcasses: Carcass[] = [];
   species = new Map<number, Species>();
   samples: StatSample[] = [];
   events: WorldEvent[] = [];
@@ -196,6 +217,7 @@ export class World {
   private nextCreatureId = 1;
   private nextSpeciesId = 1;
   private creatureGrid: SpatialGrid<Creature>;
+  private carcassGrid: SpatialGrid<Carcass>;
   private generationMilestone = 10;
 
   constructor(seed: string, config: Partial<WorldConfig> = {}) {
@@ -207,6 +229,7 @@ export class World {
     this.rng = master.fork();
     this.food = new Food(width, height, this.terrain, this.config.maxBiomass, this.config.plantGrowth);
     this.creatureGrid = new SpatialGrid(width, height, 64);
+    this.carcassGrid = new SpatialGrid(width, height, 64);
 
     this.populate("herbivore", this.config.initialHerbivores);
     this.populate("carnivore", this.config.initialCarnivores);
@@ -258,11 +281,17 @@ export class World {
       const dx = wrapDelta(c.x - x, this.config.width);
       const dy = wrapDelta(c.y - y, this.config.height);
       if (dx * dx + dy * dy <= radius * radius) {
-        this.kill(c);
+        this.kill(c, false);
         killed++;
       }
     }
     this.creatures = this.creatures.filter((c) => c.alive);
+    // The blast burns any remains too.
+    this.carcasses = this.carcasses.filter((k) => {
+      const dx = wrapDelta(k.x - x, this.config.width);
+      const dy = wrapDelta(k.y - y, this.config.height);
+      return dx * dx + dy * dy > radius * radius;
+    });
     this.food.scorch(x, y, radius);
     this.log({ tick: this.tick, kind: "intervention", text: `A meteor struck: ${killed} creature${killed === 1 ? "" : "s"} died` });
     return killed;
@@ -328,6 +357,7 @@ export class World {
 
     this.creatureGrid.clear();
     for (const c of this.creatures) this.creatureGrid.insert(c);
+    this.rotCarcasses();
 
     // Births are appended to this.creatures by spawn(); only act on creatures alive at tick start.
     const acting = this.creatures.slice();
@@ -339,6 +369,7 @@ export class World {
     }
 
     this.creatures = this.creatures.filter((c) => c.alive);
+    this.carcasses = this.carcasses.filter((k) => k.energy > 0);
 
     if (this.config.migration && this.tick % 600 === 0) this.migrate();
     if (this.tick % STAT_INTERVAL === 0) this.recordSample();
@@ -377,6 +408,18 @@ export class World {
       }
     });
 
+    // Scavengers smell carrion as far as they can see; it can't hide or run, so it ranks like prey.
+    if (g.diet >= 0.35 && carnivory > 0.05) {
+      this.carcassGrid.query(c.x, c.y, g.sense, (k, dx, dy, d2) => {
+        if (k.energy <= 0) return;
+        const score = (k.energy * carnivory) / (Math.sqrt(d2) + 8);
+        if (score > bestScore) {
+          bestScore = score;
+          prey = { dx, dy, d2, ref: k };
+        }
+      });
+    }
+
     const bite = BALANCE.bite * g.size;
     const here = herbivory > 0.02 ? this.food.at(c.x, c.y) : 0;
     const fleeRange = g.sense * BALANCE.fleeRange;
@@ -394,10 +437,18 @@ export class World {
     } else if (prey && (carnivory >= herbivory || here < bite)) {
       c.mood = "hunt";
       this.steer(c, Math.atan2(prey.dy, prey.dx));
-      const reach = bodyRadius(g) + bodyRadius(prey.ref.genome);
-      // Hunters lunge when close: a short burst that makes ambush, not endurance, the way to catch prey.
-      throttle = prey.d2 < (reach * 4) ** 2 ? BALANCE.lunge : 1;
-      if (prey.d2 <= reach * reach) this.eatPrey(c, prey.ref);
+      const target = prey.ref;
+      if (isCreature(target)) {
+        const reach = bodyRadius(g) + bodyRadius(target.genome);
+        // Hunters lunge when close: a short burst that makes ambush, not endurance, the way to catch prey.
+        throttle = prey.d2 < (reach * 4) ** 2 ? BALANCE.lunge : 1;
+        if (prey.d2 <= reach * reach) this.eatPrey(c, target);
+      } else {
+        // Carrion doesn't run: walk up to it and eat.
+        const reach = bodyRadius(g) + 2;
+        throttle = 0.6;
+        if (prey.d2 <= reach * reach) this.scavenge(c, target);
+      }
     } else if (herbivory > 0.02 && here >= bite) {
       c.mood = "graze";
       throttle = 0.05;
@@ -450,7 +501,25 @@ export class World {
     c.energy = Math.min(maxEnergy(c.genome), c.energy + gain);
     c.digestUntil = this.tick + Math.round((BALANCE.handling * gain) / c.genome.size ** 2);
     c.kills++;
-    this.kill(prey);
+    this.kill(prey, false);
+  }
+
+  private scavenge(c: Creature, carcass: Carcass): void {
+    if (carcass.energy <= 0) return;
+    const gain = carcass.energy * meatEfficiency(c.genome);
+    c.energy = Math.min(maxEnergy(c.genome), c.energy + gain);
+    c.digestUntil = this.tick + Math.round((BALANCE.handling * gain) / c.genome.size ** 2);
+    carcass.energy = 0;
+  }
+
+  /** Carrion rots a little each tick and is re-indexed for this tick's scavengers. */
+  private rotCarcasses(): void {
+    this.carcassGrid.clear();
+    for (const k of this.carcasses) {
+      k.energy *= 1 - BALANCE.rot;
+      if (k.energy < 1) k.energy = 0;
+      else this.carcassGrid.insert(k);
+    }
   }
 
   private metabolise(c: Creature): void {
@@ -458,9 +527,14 @@ export class World {
     if (c.energy <= 0 || c.age > lifespan(c.genome)) this.kill(c);
   }
 
-  private kill(c: Creature): void {
+  /** Remove a creature. Unless it was eaten or blasted, its body stays behind as carrion. */
+  private kill(c: Creature, leavesCarcass = true): void {
     if (!c.alive) return;
     c.alive = false;
+    if (leavesCarcass && BALANCE.carrion > 0) {
+      const energy = BALANCE.carrion * BALANCE.meatPerSize * c.genome.size ** 2 + Math.max(0, c.energy);
+      this.carcasses.push({ x: c.x, y: c.y, energy });
+    }
     const sp = this.species.get(c.speciesId)!;
     sp.population--;
     if (sp.population === 0 && sp.extinctTick === null) {
@@ -599,6 +673,7 @@ export class World {
     mix(this.tick);
     mix(this.creatures.length);
     mix(this.food.cover());
+    mix(this.carcasses.length);
     for (const c of this.creatures) {
       mix(c.id);
       mix(c.x);

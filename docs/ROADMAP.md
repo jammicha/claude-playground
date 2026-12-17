@@ -26,7 +26,7 @@ Balance and depth
 - [x] "ember" crash fixed (2026-12-16): big hunters digest faster, so their
       intake can cover their upkeep. Rescues on 32 fresh worlds: 25 → 15.
       "ash" is a barren world and still needs rescues; left as a harsh world.
-- [ ] Carrion: hunters scavenge the dead, a buffer for lean times.
+- [x] Carrion: hunters scavenge the dead, a buffer for lean times. Coexistence over 48 worlds 81% → 87%.
 - [ ] Sexual reproduction (mate with a nearby same-species partner) so traits mix.
 - [ ] Seasons: fertility that cycles, so strategies that win in summer lose in winter.
 - [ ] More genes with visible bodies: armour, camouflage, herd instinct.
