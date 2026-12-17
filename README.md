@@ -21,6 +21,7 @@ npm run dev      # open the printed URL
 - **Play god** with the tools on the map (keys 1 to 5): paint lush **meadow**,
   release a new **grazer** or **hunter** species, or drop a **meteor**.
 - **World dials** turn plant growth (famine to plenty) and mutation (frozen to chaos) up or down live.
+- **Family tree** in the side panel shows every species that took hold: time runs left to right, branches show splits, and pointing at a line names it.
 - **Space** pauses. The speed buttons run up to 40 ticks per frame.
 - **World** takes any name (`coral`, `my-cat`, …). **Share** copies a link to it.
 
@@ -33,7 +34,7 @@ npm run dev      # open the printed URL
 | World | `src/sim/world.ts` | The tick loop: sense, decide (flee, hunt, graze, rest, wander), move, pay energy, breed, die. Tracks species, a chronicle of events and population stats. |
 | Species | `src/sim/world.ts` | A newborn whose genome is far enough from its species' average founds a new species with a generated name. |
 | Seeds | `src/sim/rng.ts` | All randomness comes from one seeded generator, so a seed always gives the same world. |
-| Viewer | `src/ui/`, `src/main.ts` | Canvas renderer, population chart, inspector and controls. No framework. |
+| Viewer | `src/ui/`, `src/main.ts` | Canvas renderer, population chart, species family tree, inspector and controls. No framework. |
 
 Energy is the whole game. Upkeep grows with body size squared, with speed
 squared and with sight, so every advantage has a price. Hunters lunge when
