@@ -1,5 +1,5 @@
 import { GENES, GENE_NAMES, isCarnivore } from "./sim/genome";
-import { World, maxEnergy, type Creature, type Species } from "./sim/world";
+import { World, maxEnergy, type Creature, type Mating, type Species } from "./sim/world";
 import { Camera, MAX_ZOOM } from "./ui/camera";
 import { CHART_LEGEND, drawPopulationChart, drawTraitChart } from "./ui/chart";
 import { Renderer, type Brush } from "./ui/renderer";
@@ -436,6 +436,7 @@ document.querySelectorAll<HTMLButtonElement>("[data-tool]").forEach((btn) => {
 const growthInput = $<HTMLInputElement>("dial-growth");
 const seasonsInput = $<HTMLInputElement>("dial-seasons");
 const mutationInput = $<HTMLInputElement>("dial-mutation");
+const matingInput = $<HTMLSelectElement>("dial-mating");
 
 /** Push the dial values into the current world (also used when a new world starts). */
 function applyDials(): void {
@@ -443,6 +444,7 @@ function applyDials(): void {
   world.food.growth = world.config.plantGrowth * growthDial;
   world.mutationBoost = Number(mutationInput.value);
   world.seasonStrength = Number(seasonsInput.value);
+  world.mating = matingInput.value as Mating;
   $("dial-seasons-value").textContent = world.seasonStrength === 0 ? "off" : `±${Math.round(world.seasonStrength * 100)}%`;
   $("dial-growth-value").textContent = `${growthDial}×`;
   $("dial-mutation-value").textContent = `${world.mutationBoost}×`;
@@ -451,6 +453,7 @@ function applyDials(): void {
 growthInput.addEventListener("input", applyDials);
 seasonsInput.addEventListener("input", applyDials);
 mutationInput.addEventListener("input", applyDials);
+matingInput.addEventListener("change", applyDials);
 
 $("deselect").addEventListener("click", () => {
   selectedId = null;

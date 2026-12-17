@@ -88,6 +88,13 @@ export function mutate(genome: Genome, rng: Rng, boost = 1): Genome {
   return child;
 }
 
+/** Uniform crossover: each gene comes from one parent or the other, at random. */
+export function crossover(a: Genome, b: Genome, rng: Rng): Genome {
+  const child = { ...a };
+  for (const name of GENE_NAMES) if (rng.chance(0.5)) child[name] = b[name];
+  return child;
+}
+
 /** Normalised distance between two genomes, 0 (identical) to roughly 1. Hue is ignored: it is cosmetic. */
 export function genomeDistance(a: Genome, b: Genome): number {
   let sum = 0;

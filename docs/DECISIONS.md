@@ -134,3 +134,9 @@ Short log of choices and why, newest first.
   every lineage split constantly as it drifted. Using the living average, and
   only announcing species that reach 8 members, keeps the chronicle readable.
 - **Creatures wear their species' colour**, so the map matches the species list.
+- **Mating for hunters only, by default.** Crossover mixes genes and slows
+  speciation, but sweeps showed it costs stability when grazers do it too
+  (32 fresh worlds, seasons 0.3: everyone mating 81% coexistence and 22
+  rescue herds vs 87% and 17 with cloning; grazers only 83% / 27; hunters only
+  87% / 18). Hunters-only keeps cloning's stability while hunter lineages mix,
+  so it's the default; the Mating dial lets players turn it up or off.

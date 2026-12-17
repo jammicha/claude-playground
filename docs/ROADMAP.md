@@ -27,7 +27,7 @@ Balance and depth
       intake can cover their upkeep. Rescues on 32 fresh worlds: 25 → 15.
       "ash" is a barren world and still needs rescues; left as a harsh world.
 - [x] Carrion: hunters scavenge the dead, a buffer for lean times. Coexistence over 48 worlds 81% → 87%.
-- [ ] Sexual reproduction (mate with a nearby same-species partner) so traits mix.
+- [x] Sexual reproduction (2026-12-17): a parent pairs with the nearest mature same-species partner within 40 px whose genome is close (distance <= 0.06) and the child gets a uniform crossover. Default: hunters only, dial lets players pick everyone or no one.
 - [x] Seasons: plant growth cycles over a 1,500-tick year (±30%, adjustable with a dial), with winter frost on the map.
 - [ ] More genes with visible bodies: armour, camouflage, herd instinct.
 

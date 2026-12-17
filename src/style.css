@@ -536,3 +536,13 @@ main {
 .fame button.link {
   font-size: 0.72rem;
 }
+
+.dial select {
+  grid-column: 2 / -1;
+  background: var(--panel);
+  color: var(--text);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  padding: 0.15rem 0.3rem;
+  font: inherit;
+}
