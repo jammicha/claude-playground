@@ -1,6 +1,6 @@
 // Grid-search the BALANCE knobs for worlds where grazers and hunters coexist.
 // Build: npx rolldown scripts/sweep.ts --platform node -f esm -o /tmp/sweep.mjs && node /tmp/sweep.mjs
-import { BALANCE, World } from "../src/sim/world";
+import { BALANCE, World, type WorldConfig } from "../src/sim/world";
 
 const seeds = [
   "tidepool", "coral", "ember", "fjord", "moss", "dune", "kelp", "basalt",
@@ -10,23 +10,28 @@ const seeds = [
 if (process.env.SEEDS) seeds.splice(0, seeds.length, ...Array.from({ length: Number(process.env.SEEDS) }, (_, i) => `w${i + 1}`));
 const ticks = Number(process.argv[2] ?? 12000);
 const grid = {
-  carrion: (process.env.CARRION ?? "0,0.5,1").split(",").map(Number),
+  seasonStrength: (process.env.SEASONS ?? "0,0.5,0.8").split(",").map(Number),
 };
 
-type Knobs = Partial<typeof BALANCE> & { plantGrowth?: number };
+// Knobs named like WorldConfig fields go to the world config; the rest go to BALANCE.
+type Knobs = Partial<typeof BALANCE> & Partial<Pick<WorldConfig, "plantGrowth" | "seasonStrength">>;
 function* combos(): Generator<Knobs> {
-  for (const carrion of grid.carrion) yield { carrion };
+  for (const seasonStrength of grid.seasonStrength) yield { seasonStrength };
 }
 
 const results: { knobs: Knobs; score: number; detail: string }[] = [];
 for (const knobs of combos()) {
-  const { plantGrowth, ...balance } = knobs;
+  const { plantGrowth, seasonStrength, ...balance } = knobs;
   Object.assign(BALANCE, balance);
   let score = 0;
   let totalMigrations = 0;
   const detail: string[] = [];
   for (const seed of seeds) {
-    const w = new World(seed, plantGrowth ? { plantGrowth } : {});
+    const config: Partial<WorldConfig> = {};
+    if (plantGrowth !== undefined) config.plantGrowth = plantGrowth;
+    if (seasonStrength !== undefined) config.seasonStrength = seasonStrength;
+    if (process.env.YEAR) config.yearLength = Number(process.env.YEAR);
+    const w = new World(seed, config);
     for (let i = 0; i < ticks; i++) w.step();
     const late = w.samples.filter((s) => s.tick > 2000);
     const coexist = late.filter((s) => s.herbivores >= 30 && s.carnivores >= 6).length / late.length;

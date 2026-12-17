@@ -78,3 +78,30 @@ describe("World", () => {
     expect(cover).toBeLessThanOrEqual(1);
   });
 });
+
+describe("seasons", () => {
+  it("cycles through spring, summer, autumn and winter, with growth peaking in summer", () => {
+    const w = new World("seasons", { yearLength: 400 });
+    const seen: string[] = [];
+    let summerGrowth = 0;
+    let winterGrowth = Infinity;
+    for (let i = 0; i < 400; i++) {
+      w.step();
+      const s = w.season();
+      if (seen[seen.length - 1] !== s) seen.push(s);
+      if (s === "summer") summerGrowth = Math.max(summerGrowth, w.growthFactor());
+      if (s === "winter") winterGrowth = Math.min(winterGrowth, w.growthFactor());
+    }
+    expect(seen).toEqual(["spring", "summer", "autumn", "winter", "spring"]);
+    expect(summerGrowth).toBeCloseTo(1 + w.seasonStrength);
+    expect(winterGrowth).toBeCloseTo(1 - w.seasonStrength);
+  });
+
+  it("strength 0 turns seasons off", () => {
+    const w = new World("flat", { seasonStrength: 0 });
+    for (let i = 0; i < 1000; i++) {
+      w.step();
+      expect(w.growthFactor()).toBe(1);
+    }
+  });
+});

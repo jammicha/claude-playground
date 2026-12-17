@@ -11,6 +11,18 @@ Short log of choices and why, newest first.
 - **Released creatures found a new species** so their fate is easy to follow
   in the species list and the chronicle.
 
+## 2026-12-16 (late): seasons
+
+- **What.** Plant growth follows a sine over a 1,500-tick year, ±30% by
+  default (`yearLength`, `seasonStrength` in the world config). The panel
+  names the season, winter frosts the map, and a Seasons dial runs from off
+  to ±100%.
+- **Why.** A world that never changes settles into one winning strategy.
+  Seasons reward storing energy and punish booms, and give the toy a rhythm.
+- **Cost, measured on 32 fresh worlds:** off 89% coexistence / 14 rescues;
+  ±30% over 1,500 ticks 87% / 17; ±50% over 4,000 ticks 81% / 21; ±80% 61% / 71.
+  Long, harsh winters starve hunters, so the default is gentle and short.
+
 ## 2026-12-16 (late): carrion
 
 - **What.** A creature that starves or dies of old age leaves a carcass worth

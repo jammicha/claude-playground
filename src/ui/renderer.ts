@@ -70,6 +70,7 @@ export class Renderer {
     ctx.fillRect(0, 0, canvas.width, canvas.height);
 
     const meadows = this.meadows(world);
+    const chill = Math.max(0, 1 - world.growthFactor());
     const now = performance.now();
     this.flashes = this.flashes.filter((f) => now - f.start < FLASH_MS);
     // Visible world rectangle, with a margin so creatures half off-screen still draw.
@@ -136,6 +137,12 @@ export class Renderer {
         ctx.beginPath();
         ctx.arc(f.x, f.y, f.radius * (0.6 + 0.6 * t), 0, Math.PI * 2);
         ctx.fill();
+      }
+
+      // Winter frost: a cool haze over the land that deepens as growth falls below normal.
+      if (chill > 0) {
+        ctx.fillStyle = `rgba(190, 215, 255, ${(0.35 * chill).toFixed(3)})`;
+        ctx.fillRect(0, 0, width, height);
       }
 
       if (brush) {
