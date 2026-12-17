@@ -2,6 +2,18 @@
 
 Short log of choices and why, newest first.
 
+## 2026-12-17: challenges
+
+- **Why.** The tools made Tidepool a toy; goals make it a game, and a
+  finished challenge is something to share (with the new GIF export).
+- **Targets from data.** `scripts/challenge-stats.ts` ran 8 worlds for
+  30,000 ticks untouched. A 100-kill hunter happened in 5 of 8, a size-2.5
+  giant in 2, a 5,000-tick elder in 1, a speed-2.3 hunter in 1, generation
+  100 with no rescue in 1. So a few come free in good worlds and the rest
+  push the player to use the dials and tools.
+- **Outside the sim.** The tracker only reads the world, so challenges never
+  change a world's history or its determinism fingerprint.
+
 ## 2026-12-17: timelapse GIF export
 
 - **Why now.** The roadmap names shareable moments as the thing every later

@@ -434,3 +434,67 @@ main {
 .chart.traits {
   height: 120px;
 }
+
+.challenges {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  font-size: 0.85rem;
+  display: grid;
+  gap: 0.45rem;
+}
+
+.challenges li {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 0.1rem 0.5rem;
+  color: var(--muted);
+}
+
+.challenges strong {
+  color: var(--text);
+  font-weight: 500;
+}
+
+.challenges .value {
+  font-variant-numeric: tabular-nums;
+  font-size: 0.75rem;
+  text-align: right;
+}
+
+.challenges .detail {
+  grid-column: 1 / -1;
+  font-size: 0.75rem;
+}
+
+.challenges .meter {
+  grid-column: 1 / -1;
+  height: 4px;
+  border-radius: 2px;
+  background: var(--line);
+  overflow: hidden;
+}
+
+.challenges .meter span {
+  display: block;
+  height: 100%;
+  background: var(--accent);
+}
+
+.challenges li.done strong::before {
+  content: "✓ ";
+  color: var(--accent);
+}
+
+.challenges li.done .meter span {
+  background: #7ee08a;
+}
+
+.challenges li.failed .meter span {
+  background: var(--hunter);
+}
+
+.hint.celebrate {
+  color: #7ee08a;
+  font-weight: 600;
+}

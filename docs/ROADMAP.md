@@ -42,7 +42,7 @@ Playing
 - [x] God tools: paint meadow, release grazers or hunters, meteor strike.
 - [x] Live dials for plant growth and mutation rate.
 - [ ] More tools: drought, plague (hits one species), nudge a gene.
-- [ ] Challenges: "keep hunters alive for 50 generations", "evolve a giant".
+- [x] Challenges (2026-12-17): Apex hunter, Evolve a giant, Elder, Sprinter, No rescue needed, with progress bars. Next: per-browser record of challenges won across worlds, harder tiers.
 - [ ] Performance: Web Worker for the sim so 40× stays smooth with 1,000+ creatures.
 
 ## Later: monetization (agreed direction, 2026-12-10)
