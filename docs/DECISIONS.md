@@ -2,6 +2,24 @@
 
 Short log of choices and why, newest first.
 
+## 2026-12-17: timelapse GIF export
+
+- **Why now.** The roadmap names shareable moments as the thing every later
+  step (tips, paid extras) depends on. A GIF drops into any chat or post;
+  a seed link needs the reader to click and wait.
+- **Own encoder, no dependency.** GIF89a with LZW is ~150 lines; a test
+  round-trips it through a reference decoder, including the 4,096-code
+  reset, and Chromium decodes the files.
+- **Timed in ticks, not seconds.** One frame every 50 ticks, so a GIF covers
+  the same stretch of history (4 seasons) at any speed setting.
+- **Adaptive palette.** A fixed 252-colour cube turned the dark, smooth
+  meadows into blotches. Frames are kept as 15-bit colour; at the end the
+  palette is a coarse 64-colour cube (so a rare species colour still has a
+  near match) plus the 192 most common colours. Files are ~1.7 MB for
+  120 frames at 360 px, fine for chat apps and social posts.
+- **Cropped to the world.** Frames use the world's aspect ratio, which drops
+  the letterbox at zoom 1 and keeps the size fixed if you zoom mid-recording.
+
 ## 2026-12-13: interactivity
 
 - **God tools before cameras or challenges.** Letting the player cause booms,

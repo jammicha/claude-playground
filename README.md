@@ -25,6 +25,7 @@ npm run dev      # open the printed URL
 - **Family tree** in the side panel shows every species that took hold: time runs left to right, branches show splits, and pointing at a line names it.
 - **Space** pauses. The speed buttons run up to 40 ticks per frame.
 - **World** takes any name (`coral`, `my-cat`, …). **Share** copies a link to it.
+- **Record GIF** saves a timelapse of the next 6,000 ticks (120 frames) as `tidepool-<world>.gif`. Click it again to stop early and keep what's recorded.
 
 ## How it works
 
@@ -35,6 +36,7 @@ npm run dev      # open the printed URL
 | World | `src/sim/world.ts` | The tick loop: sense, decide (flee, hunt, graze, rest, wander), move, pay energy, breed, die. Tracks species, a chronicle of events and population stats. |
 | Species | `src/sim/world.ts` | A newborn whose genome is far enough from its species' average founds a new species with a generated name. |
 | Seeds | `src/sim/rng.ts` | All randomness comes from one seeded generator, so a seed always gives the same world. |
+| GIF export | `src/export/` | A small GIF89a encoder (LZW, adaptive 256-colour palette) and the timelapse recorder. No dependencies. |
 | Viewer | `src/ui/`, `src/main.ts` | Canvas renderer, follow camera with zoom (the view wraps with the world), population chart, species family tree, inspector and controls. No framework. |
 
 Energy is the whole game. Upkeep grows with body size squared, with speed
