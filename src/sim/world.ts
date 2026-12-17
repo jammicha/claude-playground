@@ -307,6 +307,44 @@ export class World {
     return killed;
   }
 
+  /**
+   * A plague on the species of the creature nearest (x, y): each member dies
+   * with probability `lethality`, leaving no carrion. Survivors carry on, so
+   * it's a bottleneck, not an extinction. Returns the species and the toll, or
+   * null when no creature is within `radius`.
+   */
+  plague(x: number, y: number, radius = 30, lethality = 0.6): { species: Species; killed: number } | null {
+    let target: Creature | undefined;
+    let best = radius * radius;
+    for (const c of this.creatures) {
+      const dx = wrapDelta(c.x - x, this.config.width);
+      const dy = wrapDelta(c.y - y, this.config.height);
+      const d2 = dx * dx + dy * dy;
+      if (d2 <= best) {
+        best = d2;
+        target = c;
+      }
+    }
+    if (!target) return null;
+    const species = this.species.get(target.speciesId);
+    if (!species) return null;
+    let killed = 0;
+    for (const c of this.creatures) {
+      if (c.alive && c.speciesId === species.id && this.rng.chance(lethality)) {
+        this.kill(c, false);
+        killed++;
+      }
+    }
+    this.creatures = this.creatures.filter((c) => c.alive);
+    this.log({
+      tick: this.tick,
+      kind: "intervention",
+      text: `A plague struck ${species.name}: ${killed} died`,
+      speciesId: species.id,
+    });
+    return { species, killed };
+  }
+
   /** World-wide mutation dial: 1 is normal, 0 freezes evolution, 3 is chaos. */
   mutationBoost = 1;
 

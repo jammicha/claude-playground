@@ -53,4 +53,27 @@ describe("player actions", () => {
     // With no mutation every newborn is a copy, so no new species can appear.
     expect([...w.species.keys()].every((id) => founders.has(id))).toBe(true);
   });
+
+  it("plague strikes only the clicked creature's species, deterministically", () => {
+    const run = () => {
+      const w = new World("plague");
+      const sp = w.release("herbivore", 500, 300, 40)!;
+      const others = w.creatures.filter((c) => c.speciesId !== sp.id).length;
+      const hit = w.plague(500, 300, 60)!;
+      return { w, sp, others, hit };
+    };
+    const { w, sp, others, hit } = run();
+    expect(hit.species.id).toBe(sp.id);
+    expect(hit.killed).toBeGreaterThan(10);
+    expect(hit.killed).toBeLessThan(40);
+    expect(w.creatures.filter((c) => c.speciesId !== sp.id).length).toBe(others);
+    expect(sp.population).toBe(40 - hit.killed);
+    expect(w.events.at(-1)?.text).toContain("plague");
+    expect(run().w.fingerprint()).toBe(w.fingerprint());
+  });
+
+  it("plague does nothing far from any creature", () => {
+    const w = new World("plague-miss", { initialHerbivores: 0, initialCarnivores: 0 });
+    expect(w.plague(100, 100, 30)).toBeNull();
+  });
 });
