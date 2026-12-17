@@ -21,7 +21,7 @@ npm run dev      # open the printed URL
 - **Play god** with the tools on the map (keys 1 to 6): paint lush **meadow**,
   release a new **grazer** or **hunter** species, drop a **meteor**, or send a
   **plague** that kills 60% of one species (click any of its members).
-- **World dials** set how strong the seasons are (off to harsh winters), plant growth (famine to plenty) and mutation (frozen to chaos), live.
+- **World dials** set how strong the seasons are (off to harsh winters), plant growth (famine to plenty) and mutation (frozen to chaos), live. **Mating** picks who breeds in pairs: hunters only (default), everyone, or no one (all clone).
 - **Evolution** chart shows grazers' and hunters' average size, speed and sight over the run, each on the gene's full range.
 - **Family tree** in the side panel shows every species that took hold: time runs left to right, branches show splits, and pointing at a line names it.
 - **Space** pauses. The speed buttons run up to 40 ticks per frame.
