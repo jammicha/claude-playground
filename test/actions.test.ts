@@ -76,4 +76,26 @@ describe("player actions", () => {
     const w = new World("plague-miss", { initialHerbivores: 0, initialCarnivores: 0 });
     expect(w.plague(100, 100, 30)).toBeNull();
   });
+
+  it("drought slows regrowth for its length, extends on repeat, and the rains return", () => {
+    const run = (dry: boolean) => {
+      const w = new World("drought", { initialHerbivores: 0, initialCarnivores: 0 });
+      w.meteor(600, 400, 300);
+      if (dry) w.drought(200);
+      const start = w.food.cover();
+      for (let i = 0; i < 200; i++) w.step();
+      return { w, gained: w.food.cover() - start };
+    };
+    const wet = run(false);
+    const dry = run(true);
+    expect(dry.gained).toBeLessThan(wet.gained * 0.5);
+    expect(dry.w.inDrought()).toBe(false);
+    expect(dry.w.events.some((e) => e.text === "The rains returned")).toBe(true);
+
+    const w = new World("drought-extend", { initialHerbivores: 0, initialCarnivores: 0 });
+    w.drought(100);
+    w.drought(300);
+    expect(w.droughtUntil).toBe(300);
+    expect(w.events.some((e) => e.text === "The drought deepened")).toBe(true);
+  });
 });

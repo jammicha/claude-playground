@@ -145,6 +145,12 @@ export class Renderer {
         ctx.fillRect(0, 0, width, height);
       }
 
+      // Drought: a dusty amber haze over the whole land.
+      if (world.inDrought()) {
+        ctx.fillStyle = "rgba(200, 150, 70, 0.22)";
+        ctx.fillRect(0, 0, width, height);
+      }
+
       if (brush) {
         ctx.strokeStyle = brush.color;
         ctx.lineWidth = 1.5 / scale;

@@ -355,6 +355,27 @@ export class World {
     return { species, killed };
   }
 
+  /** Tick when the current drought ends, or 0 when the rains are normal. */
+  droughtUntil = 0;
+
+  /** Plant growth multiplier while a drought lasts. */
+  static readonly DROUGHT_GROWTH = 0.15;
+
+  /** Whether a drought is on now. */
+  inDrought(): boolean {
+    return this.tick < this.droughtUntil;
+  }
+
+  /**
+   * Start a world-wide drought (or extend the current one): plant regrowth
+   * drops to DROUGHT_GROWTH of normal for `ticks` ticks, then the rains return.
+   */
+  drought(ticks = 600): void {
+    const extending = this.inDrought();
+    this.droughtUntil = Math.max(this.droughtUntil, this.tick + ticks);
+    this.log({ tick: this.tick, kind: "intervention", text: extending ? "The drought deepened" : "A drought began: plants barely grow" });
+  }
+
   /** World-wide mutation dial: 1 is normal, 0 freezes evolution, 3 is chaos. */
   mutationBoost = 1;
 
@@ -432,7 +453,10 @@ export class World {
   step(): void {
     this.tick++;
 
-    this.food.grow(this.growthFactor());
+    this.food.grow(this.growthFactor() * (this.inDrought() ? World.DROUGHT_GROWTH : 1));
+    if (this.droughtUntil > 0 && this.tick === this.droughtUntil) {
+      this.log({ tick: this.tick, kind: "intervention", text: "The rains returned" });
+    }
 
     this.creatureGrid.clear();
     for (const c of this.creatures) this.creatureGrid.insert(c);

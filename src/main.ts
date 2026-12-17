@@ -33,8 +33,8 @@ let speed = 3;
 let selectedId: number | null = null;
 let frame = 0;
 
-type Tool = "inspect" | "meadow" | "grazers" | "hunters" | "meteor" | "plague";
-const TOOL_RADIUS: Record<Tool, number> = { inspect: 0, meadow: 40, grazers: 24, hunters: 24, meteor: 60, plague: 30 };
+type Tool = "inspect" | "meadow" | "grazers" | "hunters" | "meteor" | "plague" | "drought";
+const TOOL_RADIUS: Record<Tool, number> = { inspect: 0, meadow: 40, grazers: 24, hunters: 24, meteor: 60, plague: 30, drought: 0 };
 const TOOL_COLOR: Record<Tool, string> = {
   inspect: "transparent",
   meadow: "rgba(139,224,122,0.8)",
@@ -42,6 +42,7 @@ const TOOL_COLOR: Record<Tool, string> = {
   hunters: "rgba(255,107,107,0.8)",
   meteor: "rgba(255,170,60,0.9)",
   plague: "rgba(190,120,255,0.9)",
+  drought: "rgba(220,170,80,0.9)",
 };
 let tool: Tool = "inspect";
 let hover: { x: number; y: number } | null = null;
@@ -76,7 +77,7 @@ function loop(): void {
     for (let i = 0; i < speed && performance.now() < budgetEnd; i++) world.step();
   }
   const brush: Brush | undefined =
-    hover && tool !== "inspect" ? { ...hover, radius: TOOL_RADIUS[tool], color: TOOL_COLOR[tool] } : undefined;
+    hover && tool !== "inspect" && tool !== "drought" ? { ...hover, radius: TOOL_RADIUS[tool], color: TOOL_COLOR[tool] } : undefined;
   if (camera.following !== null) {
     const target = world.findCreature(camera.following);
     // A followed creature that dies leaves the camera where it fell, still zoomed in.
@@ -128,7 +129,7 @@ function updatePanel(): void {
   const hunters = world.creatures.filter((c) => isCarnivore(c.genome)).length;
   const stats: [string, string][] = [
     ["Time", world.tick.toLocaleString()],
-    ["Season", `${capitalise(world.season())}, year ${Math.floor(world.tick / world.config.yearLength) + 1}`],
+    ["Season", `${capitalise(world.season())}, year ${Math.floor(world.tick / world.config.yearLength) + 1}${world.inDrought() ? " (drought)" : ""}`],
     ["Generation", world.maxGeneration.toLocaleString()],
     ["Grazers", (world.creatures.length - hunters).toLocaleString()],
     ["Hunters", hunters.toLocaleString()],
@@ -330,6 +331,9 @@ function act(p: { x: number; y: number }): void {
       }
       break;
     }
+    case "drought":
+      world.drought();
+      break;
   }
   $("hint").hidden = true;
   updatePanel();
@@ -558,7 +562,7 @@ window.addEventListener("keydown", (ev) => {
     ev.preventDefault();
     setRunning(!running);
   }
-  const tools: Tool[] = ["inspect", "meadow", "grazers", "hunters", "meteor", "plague"];
+  const tools: Tool[] = ["inspect", "meadow", "grazers", "hunters", "meteor", "plague", "drought"];
   if (ev.key === "+" || ev.key === "=") zoomBy(1.5);
   if (ev.key === "-") zoomBy(1 / 1.5);
   if (ev.key === "0") camera.reset();
