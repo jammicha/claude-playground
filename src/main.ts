@@ -6,6 +6,7 @@ import { Renderer, type Brush } from "./ui/renderer";
 import { drawTree, layoutTree, rowAt, type TreeRow } from "./ui/tree";
 import { hashForSeed, randomSeed, seedFromHash } from "./ui/seed";
 import { TimelapseRecorder } from "./export/timelapse";
+import { ChallengeTracker } from "./sim/challenges";
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 
@@ -23,6 +24,7 @@ const seedInput = $<HTMLInputElement>("seed");
 const playButton = $<HTMLButtonElement>("play");
 
 let world: World;
+let challenges = new ChallengeTracker();
 let camera: Camera;
 let running = true;
 let speed = 3;
@@ -46,6 +48,7 @@ let lastPaint: { x: number; y: number } | null = null;
 function start(seed: string): void {
   cancelRecording();
   world = new World(seed);
+  challenges = new ChallengeTracker();
   camera = new Camera(world.config.width, world.config.height);
   applyDials();
   selectedId = null;
@@ -102,6 +105,20 @@ function capitalise(s: string): string {
   return s.charAt(0).toUpperCase() + s.slice(1);
 }
 
+let hintTimer = 0;
+/** Briefly show a message in the hint line under the map. */
+function showHint(text: string): void {
+  const hint = $("hint");
+  hint.textContent = text;
+  hint.hidden = false;
+  hint.classList.add("celebrate");
+  clearTimeout(hintTimer);
+  hintTimer = window.setTimeout(() => {
+    hint.hidden = true;
+    hint.classList.remove("celebrate");
+  }, 5000);
+}
+
 function updatePanel(): void {
   const living = world.livingSpecies();
   const hunters = world.creatures.filter((c) => isCarnivore(c.genome)).length;
@@ -115,6 +132,24 @@ function updatePanel(): void {
     ["Species ever", world.species.size.toLocaleString()],
   ];
   $("stats").replaceChildren(...stats.map(([k, v]) => el("div", {}, el("dt", {}, k), el("dd", {}, v))));
+
+  for (const done of challenges.update(world)) showHint(`Challenge complete: ${done.title}!`);
+  $("challenges").replaceChildren(
+    ...challenges.status().map(({ challenge: ch, best, progress, doneAt }) => {
+      const failed = ch.id === "unaided" && challenges.state.rescued && doneAt === null;
+      const fmt = ch.format ?? ((v: number) => Math.round(v).toLocaleString());
+      const value =
+        doneAt !== null ? `tick ${doneAt.toLocaleString()}` : failed ? "a rescue came" : `${fmt(best)} / ${fmt(ch.target)}`;
+      return el(
+        "li",
+        { class: doneAt !== null ? "done" : failed ? "failed" : "" },
+        el("strong", {}, ch.title),
+        el("span", { class: "value" }, value),
+        el("span", { class: "detail" }, ch.detail),
+        el("span", { class: "meter" }, el("span", { style: `width:${Math.round(progress * 100)}%` })),
+      );
+    }),
+  );
 
   drawPopulationChart($<HTMLCanvasElement>("chart"), world.samples);
   drawTraitChart($<HTMLCanvasElement>("traits"), world.samples, GENES);
