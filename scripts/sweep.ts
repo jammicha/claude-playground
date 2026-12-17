@@ -2,19 +2,19 @@
 // Build: npx rolldown scripts/sweep.ts --platform node -f esm -o /tmp/sweep.mjs && node /tmp/sweep.mjs
 import { BALANCE, World } from "../src/sim/world";
 
-const seeds = ["tidepool", "coral", "ember", "fjord"];
+const seeds = ["tidepool", "coral", "ember", "fjord", "moss", "dune", "kelp", "basalt"];
 const ticks = Number(process.argv[2] ?? 12000);
 const grid = {
   plantGrowth: [0.0012, 0.002],
-  meatPerSize: [24, 36],
-  satiety: [0.5, 0.8],
+  hide: [0.6, 0.9],
+  handling: [2.5, 5],
 };
 
 type Knobs = Partial<typeof BALANCE> & { plantGrowth?: number };
 function* combos(): Generator<Knobs> {
   for (const plantGrowth of grid.plantGrowth)
-    for (const meatPerSize of grid.meatPerSize)
-      for (const satiety of grid.satiety) yield { plantGrowth, meatPerSize, satiety };
+    for (const hide of grid.hide)
+      for (const handling of grid.handling) yield { plantGrowth, hide, handling };
 }
 
 const results: { knobs: Knobs; score: number; detail: string }[] = [];

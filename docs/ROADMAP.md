@@ -20,9 +20,12 @@ deploys wait for James.
 ## Next: make it worth sharing
 
 Balance and depth
-- [ ] Hunters still crash to near zero on some seeds, and the migration rule
-      brings them back. Find a structural fix (prey herding, hunter packs,
-      carrion) instead of more knob tuning; the sweep script measures it.
+- [x] Hunters crashed on some seeds. Structural fix (2026-12-16): digestion
+      time instead of a "full" threshold, and prey hide in tall grass. Rescue
+      migrations over 16 test worlds fell from 58 to 19 (12,000 ticks).
+- [ ] Remaining crashes: "ash" and "ember" still lose hunters. Next ideas:
+      carrion (hunters scavenge the dead), hunters evolving smaller when prey
+      shrinks (prey evolve to minimum size, which makes each kill tiny).
 - [ ] Sexual reproduction (mate with a nearby same-species partner) so traits mix.
 - [ ] Seasons: fertility that cycles, so strategies that win in summer lose in winter.
 - [ ] More genes with visible bodies: armour, camouflage, herd instinct.
