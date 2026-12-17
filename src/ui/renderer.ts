@@ -1,5 +1,6 @@
 import { isCarnivore } from "../sim/genome";
 import { bodyRadius, maxEnergy, type Creature, type World } from "../sim/world";
+import type { Camera } from "./camera";
 
 /** Where the current tool would act, drawn as a ring under the pointer. */
 export interface Brush {
@@ -18,17 +19,13 @@ interface Flash {
 
 const FLASH_MS = 700;
 
-/** Draws a world onto a canvas, scaled to fit, with an optional selected creature highlighted. */
+/** Draws a world onto a canvas through a camera, with an optional selected creature highlighted. */
 export class Renderer {
   private readonly ctx: CanvasRenderingContext2D;
   private background: HTMLCanvasElement | null = null;
   private backgroundFor: World | null = null;
   private image: ImageData | null = null;
   private flashes: Flash[] = [];
-  scale = 1;
-  offsetX = 0;
-  offsetY = 0;
-
   constructor(private readonly canvas: HTMLCanvasElement) {
     const ctx = canvas.getContext("2d");
     if (!ctx) throw new Error("Canvas 2D is not available");
@@ -47,10 +44,15 @@ export class Renderer {
     }
   }
 
-  /** Convert a mouse position (CSS pixels relative to the canvas) to world coordinates. */
-  toWorld(cssX: number, cssY: number): { x: number; y: number } {
-    const dpr = this.canvas.width / Math.max(1, this.canvas.getBoundingClientRect().width);
-    return { x: (cssX * dpr - this.offsetX) / this.scale, y: (cssY * dpr - this.offsetY) / this.scale };
+  /** Canvas pixels per CSS pixel. */
+  pixelRatio(): number {
+    return this.canvas.width / Math.max(1, this.canvas.getBoundingClientRect().width);
+  }
+
+  /** Convert a mouse position (CSS pixels relative to the canvas) to world coordinates (not wrapped). */
+  toWorld(camera: Camera, cssX: number, cssY: number): { x: number; y: number } {
+    const dpr = this.pixelRatio();
+    return camera.toWorld(cssX * dpr, cssY * dpr, this.canvas.width, this.canvas.height);
   }
 
   /** Show a meteor impact at a world position. */
@@ -58,55 +60,81 @@ export class Renderer {
     this.flashes.push({ x, y, radius, start: performance.now() });
   }
 
-  draw(world: World, selected: Creature | undefined, brush?: Brush): void {
+  draw(world: World, camera: Camera, selected: Creature | undefined, brush?: Brush): void {
     const { ctx, canvas } = this;
     const { width, height } = world.config;
-    this.scale = Math.min(canvas.width / width, canvas.height / height);
-    this.offsetX = (canvas.width - width * this.scale) / 2;
-    this.offsetY = (canvas.height - height * this.scale) / 2;
+    const scale = camera.scale(canvas.width, canvas.height);
 
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.fillStyle = "#050b14";
     ctx.fillRect(0, 0, canvas.width, canvas.height);
-    ctx.setTransform(this.scale, 0, 0, this.scale, this.offsetX, this.offsetY);
 
-    ctx.imageSmoothingEnabled = true;
-    ctx.drawImage(this.meadows(world), 0, 0, width, height);
-
-    // Creatures
-    for (const c of world.creatures) this.drawCreature(c, world.species.get(c.speciesId)?.founder.hue ?? c.genome.hue);
-
-    if (selected?.alive) {
-      const r = bodyRadius(selected.genome);
-      ctx.strokeStyle = "rgba(255,255,255,0.9)";
-      ctx.lineWidth = 1.5 / this.scale;
-      ctx.beginPath();
-      ctx.arc(selected.x, selected.y, r + 4, 0, Math.PI * 2);
-      ctx.stroke();
-      ctx.setLineDash([4 / this.scale, 4 / this.scale]);
-      ctx.strokeStyle = "rgba(255,255,255,0.35)";
-      ctx.beginPath();
-      ctx.arc(selected.x, selected.y, selected.genome.sense, 0, Math.PI * 2);
-      ctx.stroke();
-      ctx.setLineDash([]);
-    }
-
+    const meadows = this.meadows(world);
     const now = performance.now();
     this.flashes = this.flashes.filter((f) => now - f.start < FLASH_MS);
-    for (const f of this.flashes) {
-      const t = (now - f.start) / FLASH_MS;
-      ctx.fillStyle = `rgba(255, 170, 60, ${0.55 * (1 - t)})`;
-      ctx.beginPath();
-      ctx.arc(f.x, f.y, f.radius * (0.6 + 0.6 * t), 0, Math.PI * 2);
-      ctx.fill();
-    }
+    // Visible world rectangle, with a margin so creatures half off-screen still draw.
+    const margin = 20;
+    const vx0 = camera.cx - canvas.width / 2 / scale - margin;
+    const vx1 = camera.cx + canvas.width / 2 / scale + margin;
+    const vy0 = camera.cy - canvas.height / 2 / scale - margin;
+    const vy1 = camera.cy + canvas.height / 2 / scale + margin;
 
-    if (brush) {
-      ctx.strokeStyle = brush.color;
-      ctx.lineWidth = 1.5 / this.scale;
-      ctx.beginPath();
-      ctx.arc(brush.x, brush.y, brush.radius, 0, Math.PI * 2);
-      ctx.stroke();
+    // Zoomed in near an edge, the wrapped neighbours of the world show too, so draw each visible copy.
+    for (const { ox, oy } of camera.tiles(canvas.width, canvas.height)) {
+      ctx.setTransform(scale, 0, 0, scale, (ox - camera.cx) * scale + canvas.width / 2, (oy - camera.cy) * scale + canvas.height / 2);
+      // The meadow bitmap carries a one-cell border copied from the opposite edges, so smoothing
+      // blends across the wrap. Neighbouring tiles overlap by that border, which holds the same
+      // picture, so no clipping (and no anti-aliased seam) is needed.
+      const cw = world.food.cellW;
+      const ch = world.food.cellH;
+      // At zoom 1 the world sits alone in the frame, so clip the border off the letterbox.
+      const alone = camera.zoom <= 1;
+      if (alone) {
+        ctx.save();
+        ctx.beginPath();
+        ctx.rect(0, 0, width, height);
+        ctx.clip();
+      }
+      ctx.imageSmoothingEnabled = true;
+      ctx.drawImage(meadows, -cw, -ch, width + 2 * cw, height + 2 * ch);
+      if (alone) ctx.restore();
+
+      const culled = camera.zoom > 1;
+      for (const c of world.creatures) {
+        if (culled && (c.x + ox < vx0 || c.x + ox > vx1 || c.y + oy < vy0 || c.y + oy > vy1)) continue;
+        this.drawCreature(c, world.species.get(c.speciesId)?.founder.hue ?? c.genome.hue);
+      }
+
+      if (selected?.alive) {
+        const r = bodyRadius(selected.genome);
+        ctx.strokeStyle = "rgba(255,255,255,0.9)";
+        ctx.lineWidth = 1.5 / scale;
+        ctx.beginPath();
+        ctx.arc(selected.x, selected.y, r + 4, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.setLineDash([4 / scale, 4 / scale]);
+        ctx.strokeStyle = "rgba(255,255,255,0.35)";
+        ctx.beginPath();
+        ctx.arc(selected.x, selected.y, selected.genome.sense, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.setLineDash([]);
+      }
+
+      for (const f of this.flashes) {
+        const t = (now - f.start) / FLASH_MS;
+        ctx.fillStyle = `rgba(255, 170, 60, ${0.55 * (1 - t)})`;
+        ctx.beginPath();
+        ctx.arc(f.x, f.y, f.radius * (0.6 + 0.6 * t), 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      if (brush) {
+        ctx.strokeStyle = brush.color;
+        ctx.lineWidth = 1.5 / scale;
+        ctx.beginPath();
+        ctx.arc(brush.x, brush.y, brush.radius, 0, Math.PI * 2);
+        ctx.stroke();
+      }
     }
   }
 
@@ -145,24 +173,32 @@ export class Renderer {
     }
   }
 
-  /** Plant cover, one pixel per meadow cell, scaled up smoothly. Redrawn every frame so grazing shows live. */
+  /**
+   * Plant cover, one pixel per meadow cell plus a wrapped one-pixel border,
+   * scaled up smoothly. Redrawn every frame so grazing shows live.
+   */
   private meadows(world: World): HTMLCanvasElement {
     const { food } = world;
     if (!this.background || this.backgroundFor !== world) {
       this.background = document.createElement("canvas");
-      this.background.width = food.cols;
-      this.background.height = food.rows;
+      this.background.width = food.cols + 2;
+      this.background.height = food.rows + 2;
       this.backgroundFor = world;
       this.image = null;
     }
     const bctx = this.background.getContext("2d")!;
-    this.image ??= bctx.createImageData(food.cols, food.rows);
+    const pw = food.cols + 2;
+    this.image ??= bctx.createImageData(pw, food.rows + 2);
     const data = this.image.data;
     const max = food.maxBiomass;
-    for (let i = 0; i < food.biomass.length; i++) {
+    for (let p = 0; p < pw * (food.rows + 2); p++) {
+      // Padded pixel (px, py) shows meadow cell (px - 1, py - 1), wrapped round the world.
+      const cx = ((p % pw) - 1 + food.cols) % food.cols;
+      const cy = (Math.floor(p / pw) - 1 + food.rows) % food.rows;
+      const i = cy * food.cols + cx;
       const g = food.biomass[i]! / max; // how lush this cell is right now
       const soil = food.capacity[i]! / max; // how lush it could be
-      const o = i * 4;
+      const o = p * 4;
       // Deep water blue (barren) to green (lush); grazed fertile ground shows as a duller olive.
       data[o] = 8 + 26 * soil * (1 - g);
       data[o + 1] = 18 + 22 * soil + 70 * g;
