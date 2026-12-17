@@ -33,14 +33,15 @@ let speed = 3;
 let selectedId: number | null = null;
 let frame = 0;
 
-type Tool = "inspect" | "meadow" | "grazers" | "hunters" | "meteor";
-const TOOL_RADIUS: Record<Tool, number> = { inspect: 0, meadow: 40, grazers: 24, hunters: 24, meteor: 60 };
+type Tool = "inspect" | "meadow" | "grazers" | "hunters" | "meteor" | "plague";
+const TOOL_RADIUS: Record<Tool, number> = { inspect: 0, meadow: 40, grazers: 24, hunters: 24, meteor: 60, plague: 30 };
 const TOOL_COLOR: Record<Tool, string> = {
   inspect: "transparent",
   meadow: "rgba(139,224,122,0.8)",
   grazers: "rgba(94,200,229,0.8)",
   hunters: "rgba(255,107,107,0.8)",
   meteor: "rgba(255,170,60,0.9)",
+  plague: "rgba(190,120,255,0.9)",
 };
 let tool: Tool = "inspect";
 let hover: { x: number; y: number } | null = null;
@@ -320,6 +321,15 @@ function act(p: { x: number; y: number }): void {
       world.meteor(p.x, p.y, TOOL_RADIUS.meteor);
       renderer.flash(p.x, p.y, TOOL_RADIUS.meteor);
       break;
+    case "plague": {
+      const hit = world.plague(p.x, p.y, TOOL_RADIUS.plague);
+      if (!hit) {
+        showHint("Click on or near a creature: the plague strikes its whole species.");
+        updatePanel();
+        return;
+      }
+      break;
+    }
   }
   $("hint").hidden = true;
   updatePanel();
@@ -545,7 +555,7 @@ window.addEventListener("keydown", (ev) => {
     ev.preventDefault();
     setRunning(!running);
   }
-  const tools: Tool[] = ["inspect", "meadow", "grazers", "hunters", "meteor"];
+  const tools: Tool[] = ["inspect", "meadow", "grazers", "hunters", "meteor", "plague"];
   if (ev.key === "+" || ev.key === "=") zoomBy(1.5);
   if (ev.key === "-") zoomBy(1 / 1.5);
   if (ev.key === "0") camera.reset();

@@ -41,7 +41,7 @@ Watching
 Playing
 - [x] God tools: paint meadow, release grazers or hunters, meteor strike.
 - [x] Live dials for plant growth and mutation rate.
-- [ ] More tools: drought, plague (hits one species), nudge a gene.
+- [x] Plague tool (2026-12-17): click a creature and 60% of its species dies, no carrion. Still open: drought, nudge a gene.
 - [x] Challenges (2026-12-17): Apex hunter, Evolve a giant, Elder, Sprinter, No rescue needed, with progress bars. Next: per-browser record of challenges won across worlds, harder tiers.
 - [ ] Performance: Web Worker for the sim so 40× stays smooth with 1,000+ creatures.
 
