@@ -2,6 +2,7 @@ import { GENES, GENE_NAMES, isCarnivore } from "./sim/genome";
 import { World, maxEnergy, type Creature, type Species } from "./sim/world";
 import { CHART_LEGEND, drawPopulationChart } from "./ui/chart";
 import { Renderer, type Brush } from "./ui/renderer";
+import { drawTree, layoutTree, rowAt, type TreeRow } from "./ui/tree";
 import { hashForSeed, randomSeed, seedFromHash } from "./ui/seed";
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
@@ -103,6 +104,8 @@ function updatePanel(): void {
     ),
   );
 
+  updateTree();
+
   $("events").replaceChildren(
     ...world.events
       .slice(-8)
@@ -112,6 +115,39 @@ function updatePanel(): void {
 
   updateInspector();
 }
+
+// ------------------------------------------------------------------ family tree
+
+const treeCanvas = $<HTMLCanvasElement>("tree");
+const treeLabel = $("tree-label");
+let treeRows: TreeRow[] = [];
+let treeHover: TreeRow | undefined;
+
+function describeRow(r: TreeRow): string {
+  const kind = r.carnivore ? "hunter" : "grazer";
+  const span = r.alive ? `since t${r.born}` : `t${r.born} to t${r.end}`;
+  return `${r.name}, ${kind}, ${span}, peak ${r.peak}${r.alive ? "" : " (extinct)"}`;
+}
+
+function updateTree(): void {
+  treeRows = layoutTree(world.species.values(), world.tick);
+  const highlight = treeHover?.id ?? (selected() ? selected()!.speciesId : null);
+  drawTree(treeCanvas, treeRows, world.tick, highlight);
+  if (treeHover) {
+    const fresh = treeRows.find((r) => r.id === treeHover!.id);
+    if (fresh) treeLabel.textContent = describeRow(fresh);
+  }
+}
+
+treeCanvas.addEventListener("pointermove", (ev) => {
+  treeHover = rowAt(treeRows, ev.offsetY);
+  treeLabel.textContent = treeHover ? describeRow(treeHover) : "Point at a branch to see which species it is.";
+  drawTree(treeCanvas, treeRows, world.tick, treeHover?.id ?? null);
+});
+treeCanvas.addEventListener("pointerleave", () => {
+  treeHover = undefined;
+  treeLabel.textContent = "Point at a branch to see which species it is.";
+});
 
 function updateInspector(): void {
   const section = $("inspector");

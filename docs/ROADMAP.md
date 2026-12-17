@@ -33,7 +33,7 @@ Balance and depth
 
 Watching
 - [ ] Follow camera and zoom, so a selected creature stays centred.
-- [ ] Family tree of species (phylogeny) drawn as it grows.
+- [x] Family tree of species (phylogeny) drawn as it grows, with hover labels.
 - [ ] "Hall of fame": oldest, most children, most kills.
 - [ ] Trait-over-time chart (mean size, speed, sight).
 
