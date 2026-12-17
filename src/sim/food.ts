@@ -52,6 +52,11 @@ export class Food {
     return cy * this.cols + cx;
   }
 
+  /** How tall the plants are at (x, y), 0 (bare) to 1 (the richest meadow anywhere). */
+  coverAt(x: number, y: number): number {
+    return this.biomass[this.index(x, y)]! / this.maxBiomass;
+  }
+
   /** Plant matter a grazer could eat at (x, y): everything above the root reserve. */
   at(x: number, y: number): number {
     const i = this.index(x, y);

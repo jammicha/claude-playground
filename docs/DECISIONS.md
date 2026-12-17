@@ -11,6 +11,27 @@ Short log of choices and why, newest first.
 - **Released creatures found a new species** so their fate is easy to follow
   in the species list and the chronicle.
 
+## 2026-12-16: why hunters died out, and the fix
+
+- **Cause.** Hunters stopped hunting above 50% energy ("satiety"), but their
+  breeding threshold is 55% to 75%. Well-fed hunters rested instead of
+  breeding, so their numbers never recovered from a dip. Grazers also evolved
+  down to the minimum size, so each kill was too small to push a hunter over
+  its breeding line. Measured with a diagnostic that logged mean traits and
+  hunter moods every 600 ticks.
+- **Fix: handling time.** After a kill a hunter rests for 5 ticks per unit of
+  energy eaten (`BALANCE.handling`). This caps how fast hunters can kill, as
+  satiety did, without blocking breeding. Satiety is gone.
+- **Prey hide in tall grass.** A prey animal that isn't running is only spotted
+  within `1 - 0.9 × cover` of a hunter's sight. Grazers eat their own cover, so
+  a crowded herd is exposed and a thin one can hide and recover.
+- **Tried and dropped:** hunter interference (crowded hunters miss more) and
+  lurking (cheap upkeep while waiting). Neither moved the numbers.
+- **Result** over 16 worlds × 12,000 ticks: rescue migrations 58 → 19, mean
+  coexistence 68% → 76% (90% over 24,000 ticks). Single worlds are chaotic, so
+  compare averages, not one seed. `scripts/sweep.ts` now covers 8 seeds and
+  the new knobs.
+
 ## 2026-12-13: v0.1 foundation
 
 - **What to build.** An evolving ecosystem toy. James asked that the

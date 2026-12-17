@@ -50,6 +50,8 @@ export interface Creature {
   children: number;
   kills: number;
   mood: Mood;
+  /** Tick until which this hunter is digesting its last meal and won't hunt. */
+  digestUntil: number;
 }
 
 export interface Species {
@@ -113,12 +115,23 @@ export const BALANCE = {
   /** Diet efficiency exponent: >1 rewards specialists over omnivores. */
   specialism: 2,
   meatPerSize: 36,
-  /** Share of max energy above which hunters stop hunting. */
-  satiety: 0.5,
   /** Plant matter a size-1 grazer can eat per tick. */
   bite: 0.25,
   /** Energy per unit of plant matter, before diet efficiency. */
   biomassEnergy: 3,
+  /**
+   * How well tall grass hides prey that isn't running: at full cover a hunter
+   * spots it only within (1 - hide) of its sight. Grazers eat their own cover,
+   * so a crowded herd is exposed and a dwindling one can hide and recover.
+   */
+  hide: 0.9,
+  /**
+   * Ticks a hunter spends digesting per unit of energy eaten (handling time).
+   * It caps how fast hunters can kill without stopping them from breeding.
+   * It replaced a fixed "full" threshold, which sat below most hunters'
+   * breeding line, so well-fed hunters rested instead of breeding and died out.
+   */
+  handling: 5,
 };
 
 export function maxEnergy(g: Genome): number {
@@ -289,6 +302,7 @@ export class World {
       children: 0,
       kills: 0,
       mood: "wander",
+      digestUntil: 0,
     };
     this.creatures.push(c);
     const sp = this.species.get(c.speciesId)!;
@@ -342,6 +356,10 @@ export class World {
           threatDy = dy;
         }
       } else if (carnivory > 0.05 && canEat(c, other)) {
+        if (other.mood !== "flee" && BALANCE.hide > 0) {
+          const seen = g.sense * (1 - BALANCE.hide * this.food.coverAt(other.x, other.y));
+          if (d2 > seen * seen) return;
+        }
         const value = (other.energy + BALANCE.meatPerSize * other.genome.size ** 2) * carnivory;
         const score = value / (Math.sqrt(d2) + 8);
         if (score > bestScore) {
@@ -360,8 +378,8 @@ export class World {
       c.mood = "flee";
       this.steer(c, Math.atan2(-threatDy, -threatDx));
       throttle = 1;
-    } else if (carnivory > herbivory && c.energy > BALANCE.satiety * maxEnergy(g)) {
-      // A well-fed hunter rests instead of killing more: predator satiation keeps prey from being wiped out.
+    } else if (carnivory > herbivory && this.tick < c.digestUntil) {
+      // A hunter rests while it digests (handling time), so it can't kill faster than it can eat.
       c.mood = "rest";
       throttle = 0.05;
       c.heading += this.rng.normal() * 0.2;
@@ -422,6 +440,7 @@ export class World {
     if (!prey.alive) return;
     const gain = (prey.energy + BALANCE.meatPerSize * prey.genome.size ** 2) * meatEfficiency(c.genome);
     c.energy = Math.min(maxEnergy(c.genome), c.energy + gain);
+    c.digestUntil = this.tick + Math.round(BALANCE.handling * gain);
     c.kills++;
     this.kill(prey);
   }
