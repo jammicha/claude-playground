@@ -430,3 +430,7 @@ main {
   font-size: 0.75rem;
   color: var(--muted);
 }
+
+.chart.traits {
+  height: 120px;
+}
