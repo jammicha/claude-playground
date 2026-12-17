@@ -5,6 +5,7 @@ import { CHART_LEGEND, drawPopulationChart, drawTraitChart } from "./ui/chart";
 import { Renderer, type Brush } from "./ui/renderer";
 import { drawTree, layoutTree, rowAt, type TreeRow } from "./ui/tree";
 import { hashForSeed, randomSeed, seedFromHash } from "./ui/seed";
+import { TimelapseRecorder } from "./export/timelapse";
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 
@@ -43,6 +44,7 @@ let painting = false;
 let lastPaint: { x: number; y: number } | null = null;
 
 function start(seed: string): void {
+  cancelRecording();
   world = new World(seed);
   camera = new Camera(world.config.width, world.config.height);
   applyDials();
@@ -75,6 +77,16 @@ function loop(): void {
     else camera.following = null;
   }
   renderer.draw(world, camera, selected(), brush);
+  if (recorder) {
+    recorder.maybeCapture(
+      canvas,
+      world.tick,
+      `${world.seed} · tick ${world.tick}`,
+      world.config.width / world.config.height,
+    );
+    gifButton.textContent = `Recording ${recorder.captured}/${recorder.opts.frames}`;
+    if (recorder.done) finishRecording();
+  }
   updateZoomButtons();
   if (frame++ % 12 === 0) updatePanel();
   requestAnimationFrame(loop);
@@ -390,6 +402,58 @@ $("seed-form").addEventListener("submit", (ev) => {
 });
 
 $("new-world").addEventListener("click", () => start(randomSeed()));
+
+// ------------------------------------------------------------------ timelapse GIF
+
+const gifButton = $<HTMLButtonElement>("gif");
+let recorder: TimelapseRecorder | null = null;
+
+function cancelRecording(): void {
+  recorder = null;
+  gifButton.textContent = "Record GIF";
+  gifButton.classList.remove("active");
+}
+
+function finishRecording(): void {
+  const rec = recorder;
+  recorder = null;
+  gifButton.classList.remove("active");
+  if (!rec || rec.captured < 2) {
+    gifButton.textContent = "Record GIF";
+    return;
+  }
+  gifButton.textContent = "Saving…";
+  gifButton.disabled = true;
+  // Let the label paint before the encode blocks the thread for a moment.
+  setTimeout(() => {
+    try {
+      const url = URL.createObjectURL(rec.encode());
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `tidepool-${world.seed}.gif`;
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 10_000);
+      gifButton.textContent = "GIF saved";
+    } catch {
+      gifButton.textContent = "Couldn't save";
+    }
+    gifButton.disabled = false;
+    setTimeout(() => {
+      if (!recorder) gifButton.textContent = "Record GIF";
+    }, 2000);
+  }, 30);
+}
+
+gifButton.addEventListener("click", () => {
+  if (recorder) {
+    finishRecording(); // stop early and keep what was recorded
+    return;
+  }
+  recorder = new TimelapseRecorder();
+  gifButton.classList.add("active");
+  gifButton.textContent = `Recording 0/${recorder.opts.frames}`;
+  if (!running) setRunning(true);
+});
 
 $("share").addEventListener("click", async () => {
   const btn = $<HTMLButtonElement>("share");
