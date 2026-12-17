@@ -126,12 +126,14 @@ export const BALANCE = {
    */
   hide: 0.9,
   /**
-   * Ticks a hunter spends digesting per unit of energy eaten (handling time).
+   * Ticks a size-1 hunter spends digesting per unit of energy eaten (handling time).
    * It caps how fast hunters can kill without stopping them from breeding.
    * It replaced a fixed "full" threshold, which sat below most hunters'
    * breeding line, so well-fed hunters rested instead of breeding and died out.
+   * Bigger hunters digest faster (time divides by size squared), so the most a
+   * hunter can eat grows with its body, as its upkeep does.
    */
-  handling: 5,
+  handling: 8,
 };
 
 export function maxEnergy(g: Genome): number {
@@ -440,7 +442,7 @@ export class World {
     if (!prey.alive) return;
     const gain = (prey.energy + BALANCE.meatPerSize * prey.genome.size ** 2) * meatEfficiency(c.genome);
     c.energy = Math.min(maxEnergy(c.genome), c.energy + gain);
-    c.digestUntil = this.tick + Math.round(BALANCE.handling * gain);
+    c.digestUntil = this.tick + Math.round((BALANCE.handling * gain) / c.genome.size ** 2);
     c.kills++;
     this.kill(prey);
   }
