@@ -71,9 +71,9 @@ export class Food {
     return eaten;
   }
 
-  /** One tick of logistic regrowth, plus a trickle so bare cells can restart. */
-  grow(): void {
-    const r = this.growth;
+  /** One tick of logistic regrowth, plus a trickle so bare cells can restart. `factor` scales it (seasons). */
+  grow(factor = 1): void {
+    const r = this.growth * factor;
     for (let i = 0; i < this.biomass.length; i++) {
       const cap = this.capacity[i]!;
       const b = this.biomass[i]!;

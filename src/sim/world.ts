@@ -19,7 +19,14 @@ export interface WorldConfig {
   speciationDistance: number;
   /** Bring in a few wild creatures when a diet group dies out, so the world never goes silent. */
   migration: boolean;
+  /** Ticks in one year of seasons. */
+  yearLength: number;
+  /** How far plant growth swings with the seasons: 0 is no seasons, 1 stops growth in deep winter. */
+  seasonStrength: number;
 }
+
+export const SEASONS = ["spring", "summer", "autumn", "winter"] as const;
+export type Season = (typeof SEASONS)[number];
 
 export const DEFAULT_CONFIG: WorldConfig = {
   width: 1200,
@@ -31,6 +38,8 @@ export const DEFAULT_CONFIG: WorldConfig = {
   maxCreatures: 1500,
   speciationDistance: 0.12,
   migration: true,
+  yearLength: 1500,
+  seasonStrength: 0.3,
 };
 
 export type Mood = "wander" | "graze" | "hunt" | "flee" | "rest";
@@ -223,6 +232,7 @@ export class World {
   constructor(seed: string, config: Partial<WorldConfig> = {}) {
     this.seed = seed;
     this.config = { ...DEFAULT_CONFIG, ...config };
+    this.seasonStrength = this.config.seasonStrength;
     const { width, height } = this.config;
     const master = new Rng(hashSeed(seed));
     this.terrain = new Terrain(width, height, master.fork());
@@ -350,10 +360,24 @@ export class World {
 
   // ---------------------------------------------------------------- tick
 
+  /** World-wide seasons dial, a live copy of config.seasonStrength the player can change. */
+  seasonStrength: number;
+
+  /** Plant growth multiplier now: a sine over the year, peaking mid-summer and bottoming out mid-winter. */
+  growthFactor(): number {
+    return 1 + this.seasonStrength * Math.sin((2 * Math.PI * this.tick) / this.config.yearLength);
+  }
+
+  /** Which season it is. Each season is centred on its point of the growth curve (summer on the peak). */
+  season(): Season {
+    const phase = (this.tick / this.config.yearLength + 1 / 8) % 1;
+    return SEASONS[Math.floor(phase * 4)]!;
+  }
+
   step(): void {
     this.tick++;
 
-    this.food.grow();
+    this.food.grow(this.growthFactor());
 
     this.creatureGrid.clear();
     for (const c of this.creatures) this.creatureGrid.insert(c);

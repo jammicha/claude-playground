@@ -28,7 +28,7 @@ Balance and depth
       "ash" is a barren world and still needs rescues; left as a harsh world.
 - [x] Carrion: hunters scavenge the dead, a buffer for lean times. Coexistence over 48 worlds 81% → 87%.
 - [ ] Sexual reproduction (mate with a nearby same-species partner) so traits mix.
-- [ ] Seasons: fertility that cycles, so strategies that win in summer lose in winter.
+- [x] Seasons: plant growth cycles over a 1,500-tick year (±30%, adjustable with a dial), with winter frost on the map.
 - [ ] More genes with visible bodies: armour, camouflage, herd instinct.
 
 Watching

@@ -20,7 +20,7 @@ npm run dev      # open the printed URL
 - **Click** a creature to see its genes: the camera zooms in and follows it. **Scroll** (or `+` / `-`) to zoom, **drag** to look around, `0` or **Whole world** to zoom back out, `F` to follow the selected creature again.
 - **Play god** with the tools on the map (keys 1 to 5): paint lush **meadow**,
   release a new **grazer** or **hunter** species, or drop a **meteor**.
-- **World dials** turn plant growth (famine to plenty) and mutation (frozen to chaos) up or down live.
+- **World dials** set how strong the seasons are (off to harsh winters), plant growth (famine to plenty) and mutation (frozen to chaos), live.
 - **Evolution** chart shows grazers' and hunters' average size, speed and sight over the run, each on the gene's full range.
 - **Family tree** in the side panel shows every species that took hold: time runs left to right, branches show splits, and pointing at a line names it.
 - **Space** pauses. The speed buttons run up to 40 ticks per frame.

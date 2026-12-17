@@ -86,11 +86,16 @@ function speciesSwatch(sp: Species): HTMLElement {
   return el("span", { class: "swatch", style: `background:hsl(${sp.founder.hue.toFixed(0)},75%,${sp.carnivore ? 52 : 62}%)` });
 }
 
+function capitalise(s: string): string {
+  return s.charAt(0).toUpperCase() + s.slice(1);
+}
+
 function updatePanel(): void {
   const living = world.livingSpecies();
   const hunters = world.creatures.filter((c) => isCarnivore(c.genome)).length;
   const stats: [string, string][] = [
     ["Time", world.tick.toLocaleString()],
+    ["Season", `${capitalise(world.season())}, year ${Math.floor(world.tick / world.config.yearLength) + 1}`],
     ["Generation", world.maxGeneration.toLocaleString()],
     ["Grazers", (world.creatures.length - hunters).toLocaleString()],
     ["Hunters", hunters.toLocaleString()],
@@ -339,6 +344,7 @@ document.querySelectorAll<HTMLButtonElement>("[data-tool]").forEach((btn) => {
 // ------------------------------------------------------------------ dials
 
 const growthInput = $<HTMLInputElement>("dial-growth");
+const seasonsInput = $<HTMLInputElement>("dial-seasons");
 const mutationInput = $<HTMLInputElement>("dial-mutation");
 
 /** Push the dial values into the current world (also used when a new world starts). */
@@ -346,11 +352,14 @@ function applyDials(): void {
   const growthDial = Number(growthInput.value);
   world.food.growth = world.config.plantGrowth * growthDial;
   world.mutationBoost = Number(mutationInput.value);
+  world.seasonStrength = Number(seasonsInput.value);
+  $("dial-seasons-value").textContent = world.seasonStrength === 0 ? "off" : `±${Math.round(world.seasonStrength * 100)}%`;
   $("dial-growth-value").textContent = `${growthDial}×`;
   $("dial-mutation-value").textContent = `${world.mutationBoost}×`;
 }
 
 growthInput.addEventListener("input", applyDials);
+seasonsInput.addEventListener("input", applyDials);
 mutationInput.addEventListener("input", applyDials);
 
 $("deselect").addEventListener("click", () => {
