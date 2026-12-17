@@ -498,3 +498,41 @@ main {
   color: #7ee08a;
   font-weight: 600;
 }
+
+.fame {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  font-size: 0.85rem;
+}
+
+.fame li {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.18rem 0;
+  color: var(--muted);
+}
+
+.fame .what {
+  width: 5.2rem;
+  flex: none;
+  color: var(--text);
+}
+
+.fame .who {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.fame .value {
+  font-variant-numeric: tabular-nums;
+  font-size: 0.75rem;
+}
+
+.fame button.link {
+  font-size: 0.72rem;
+}

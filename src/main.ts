@@ -7,6 +7,7 @@ import { drawTree, layoutTree, rowAt, type TreeRow } from "./ui/tree";
 import { hashForSeed, randomSeed, seedFromHash } from "./ui/seed";
 import { TimelapseRecorder } from "./export/timelapse";
 import { ChallengeTracker } from "./sim/challenges";
+import { HallOfFame, RECORD_LABELS } from "./sim/hall-of-fame";
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 
@@ -25,6 +26,7 @@ const playButton = $<HTMLButtonElement>("play");
 
 let world: World;
 let challenges = new ChallengeTracker();
+let fame = new HallOfFame();
 let camera: Camera;
 let running = true;
 let speed = 3;
@@ -49,6 +51,7 @@ function start(seed: string): void {
   cancelRecording();
   world = new World(seed);
   challenges = new ChallengeTracker();
+  fame = new HallOfFame();
   camera = new Camera(world.config.width, world.config.height);
   applyDials();
   selectedId = null;
@@ -134,6 +137,36 @@ function updatePanel(): void {
   $("stats").replaceChildren(...stats.map(([k, v]) => el("div", {}, el("dt", {}, k), el("dd", {}, v))));
 
   for (const done of challenges.update(world)) showHint(`Challenge complete: ${done.title}!`);
+
+  fame.update(world);
+  $("fame").replaceChildren(
+    ...fame.list().map((rec) => {
+      const label = RECORD_LABELS[rec.kind];
+      const alive = world.findCreature(rec.creatureId) !== undefined;
+      const row = el(
+        "li",
+        {},
+        el("span", { class: "what" }, label.title),
+        ((sp) => (sp ? speciesSwatch(sp) : el("span", { class: "swatch" })))(world.species.get(rec.speciesId)),
+        el(
+          "span",
+          { class: "who", title: `${rec.speciesName} #${rec.creatureId}${alive ? ", alive" : ", died"}` },
+          `${alive ? "" : "† "}${rec.speciesName}`,
+        ),
+        el("span", { class: "value" }, `${rec.value.toLocaleString()} ${label.unit}`),
+      );
+      if (alive) {
+        const follow = el("button", { class: "link", title: "Follow this creature" }, "Follow");
+        follow.addEventListener("click", () => {
+          selectedId = rec.creatureId;
+          camera.follow(rec.creatureId);
+          updatePanel();
+        });
+        row.append(follow);
+      }
+      return row;
+    }),
+  );
   $("challenges").replaceChildren(
     ...challenges.status().map(({ challenge: ch, best, progress, doneAt }) => {
       const failed = ch.id === "unaided" && challenges.state.rescued && doneAt === null;

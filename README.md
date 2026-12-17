@@ -26,6 +26,7 @@ npm run dev      # open the printed URL
 - **Space** pauses. The speed buttons run up to 40 ticks per frame.
 - **World** takes any name (`coral`, `my-cat`, …). **Share** copies a link to it.
 - **Challenges** in the side panel set goals (a 100-kill hunter, a giant, a 5,000-tick elder, a speed-2.3 hunter, generation 100 with no rescue herd). Some worlds manage a few on their own; most need a nudge from the tools or dials.
+- **Hall of fame** keeps this world's records: the oldest creature, the one with the most young, and the hunter with the most kills. **Follow** jumps the camera to a living record holder; † marks one that has died.
 - **Record GIF** saves a timelapse of the next 6,000 ticks (120 frames) as `tidepool-<world>.gif`. Click it again to stop early and keep what's recorded.
 
 ## How it works
