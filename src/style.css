@@ -168,6 +168,26 @@ main {
   margin-right: 0.15rem;
 }
 
+.zoom {
+  position: absolute;
+  top: 0.5rem;
+  right: 0.5rem;
+  display: flex;
+  gap: 0.3rem;
+}
+
+.zoom button {
+  background: rgba(11, 21, 34, 0.85);
+  backdrop-filter: blur(4px);
+  font-size: 0.85rem;
+  min-width: 2rem;
+}
+
+.zoom button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
 .dial {
   display: grid;
   grid-template-columns: 6.5rem 1fr 2.5rem;

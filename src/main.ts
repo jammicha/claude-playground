@@ -1,5 +1,6 @@
 import { GENES, GENE_NAMES, isCarnivore } from "./sim/genome";
 import { World, maxEnergy, type Creature, type Species } from "./sim/world";
+import { Camera, MAX_ZOOM } from "./ui/camera";
 import { CHART_LEGEND, drawPopulationChart } from "./ui/chart";
 import { Renderer, type Brush } from "./ui/renderer";
 import { drawTree, layoutTree, rowAt, type TreeRow } from "./ui/tree";
@@ -21,6 +22,7 @@ const seedInput = $<HTMLInputElement>("seed");
 const playButton = $<HTMLButtonElement>("play");
 
 let world: World;
+let camera: Camera;
 let running = true;
 let speed = 3;
 let selectedId: number | null = null;
@@ -42,6 +44,7 @@ let lastPaint: { x: number; y: number } | null = null;
 
 function start(seed: string): void {
   world = new World(seed);
+  camera = new Camera(world.config.width, world.config.height);
   applyDials();
   selectedId = null;
   seedInput.value = seed;
@@ -65,7 +68,14 @@ function loop(): void {
   }
   const brush: Brush | undefined =
     hover && tool !== "inspect" ? { ...hover, radius: TOOL_RADIUS[tool], color: TOOL_COLOR[tool] } : undefined;
-  renderer.draw(world, selected(), brush);
+  if (camera.following !== null) {
+    const target = world.findCreature(camera.following);
+    // A followed creature that dies leaves the camera where it fell, still zoomed in.
+    if (target) camera.track(target.x, target.y);
+    else camera.following = null;
+  }
+  renderer.draw(world, camera, selected(), brush);
+  updateZoomButtons();
   if (frame++ % 12 === 0) updatePanel();
   requestAnimationFrame(loop);
 }
@@ -188,8 +198,11 @@ function updateInspector(): void {
 
 function worldPoint(ev: PointerEvent): { x: number; y: number } | null {
   const rect = canvas.getBoundingClientRect();
-  const p = renderer.toWorld(ev.clientX - rect.left, ev.clientY - rect.top);
-  const inside = p.x >= 0 && p.y >= 0 && p.x < world.config.width && p.y < world.config.height;
+  const p = renderer.toWorld(camera, ev.clientX - rect.left, ev.clientY - rect.top);
+  const { width, height } = world.config;
+  // Zoomed in, the view wraps around the world's edges, so every point maps back into it.
+  if (camera.zoom > 1) return { x: ((p.x % width) + width) % width, y: ((p.y % height) + height) % height };
+  const inside = p.x >= 0 && p.y >= 0 && p.x < width && p.y < height;
   return inside ? p : null;
 }
 
@@ -197,8 +210,11 @@ function worldPoint(ev: PointerEvent): { x: number; y: number } | null {
 function act(p: { x: number; y: number }): void {
   switch (tool) {
     case "inspect": {
-      const hit = world.creatureAt(p.x, p.y, 14);
+      // A smaller pick radius when zoomed in, so you can pick one creature out of a crowd.
+      const hit = world.creatureAt(p.x, p.y, 14 / Math.sqrt(camera.zoom));
       selectedId = hit ? hit.id : null;
+      if (hit) camera.follow(hit.id);
+      else camera.following = null;
       break;
     }
     case "meadow":
@@ -219,10 +235,18 @@ function act(p: { x: number; y: number }): void {
   updatePanel();
 }
 
+/** A press with the inspect tool: a click selects, a drag pans the zoomed-in view. */
+let press: { x: number; y: number; dragging: boolean } | null = null;
+const DRAG_PX = 5;
+
 canvas.addEventListener("pointerdown", (ev) => {
+  canvas.setPointerCapture(ev.pointerId);
+  if (tool === "inspect") {
+    press = { x: ev.clientX, y: ev.clientY, dragging: false };
+    return;
+  }
   const p = worldPoint(ev);
   if (!p) return;
-  canvas.setPointerCapture(ev.pointerId);
   painting = tool === "meadow";
   lastPaint = p;
   act(p);
@@ -230,6 +254,18 @@ canvas.addEventListener("pointerdown", (ev) => {
 
 canvas.addEventListener("pointermove", (ev) => {
   hover = worldPoint(ev);
+  if (press) {
+    const dx = ev.clientX - press.x;
+    const dy = ev.clientY - press.y;
+    if (!press.dragging && Math.hypot(dx, dy) > DRAG_PX && camera.zoom > 1) press.dragging = true;
+    if (press.dragging) {
+      const dpr = renderer.pixelRatio();
+      camera.pan(dx * dpr, dy * dpr, canvas.width, canvas.height);
+      press.x = ev.clientX;
+      press.y = ev.clientY;
+    }
+    return;
+  }
   if (!painting || !hover || !lastPaint) return;
   // Space out dabs so a drag paints a smooth stroke without redoing the same cells every event.
   if (Math.hypot(hover.x - lastPaint.x, hover.y - lastPaint.y) < TOOL_RADIUS.meadow * 0.5) return;
@@ -240,9 +276,47 @@ canvas.addEventListener("pointermove", (ev) => {
 const stopPainting = () => {
   painting = false;
   lastPaint = null;
+  press = null;
 };
-canvas.addEventListener("pointerup", stopPainting);
+canvas.addEventListener("pointerup", (ev) => {
+  if (press && !press.dragging) {
+    const p = worldPoint(ev);
+    if (p) act(p);
+  }
+  stopPainting();
+});
 canvas.addEventListener("pointercancel", stopPainting);
+
+// ------------------------------------------------------------------ camera
+
+/** Zoom around a CSS point on the canvas (its centre by default). */
+function zoomBy(factor: number, cssX?: number, cssY?: number): void {
+  const dpr = renderer.pixelRatio();
+  const sx = cssX === undefined ? canvas.width / 2 : cssX * dpr;
+  const sy = cssY === undefined ? canvas.height / 2 : cssY * dpr;
+  camera.zoomAt(factor, sx, sy, canvas.width, canvas.height);
+}
+
+canvas.addEventListener(
+  "wheel",
+  (ev) => {
+    ev.preventDefault();
+    const rect = canvas.getBoundingClientRect();
+    // Trackpads send many small deltas and mouse wheels a few big ones; an exponential keeps both smooth.
+    zoomBy(Math.exp(-ev.deltaY * 0.0015), ev.clientX - rect.left, ev.clientY - rect.top);
+  },
+  { passive: false },
+);
+
+$("zoom-in").addEventListener("click", () => zoomBy(1.5));
+$("zoom-out").addEventListener("click", () => zoomBy(1 / 1.5));
+$("zoom-fit").addEventListener("click", () => camera.reset());
+
+function updateZoomButtons(): void {
+  $<HTMLButtonElement>("zoom-fit").disabled = camera.zoom <= 1;
+  $<HTMLButtonElement>("zoom-out").disabled = camera.zoom <= 1;
+  $<HTMLButtonElement>("zoom-in").disabled = camera.zoom >= MAX_ZOOM;
+}
 canvas.addEventListener("pointerleave", () => {
   hover = null;
 });
@@ -276,6 +350,7 @@ mutationInput.addEventListener("input", applyDials);
 
 $("deselect").addEventListener("click", () => {
   selectedId = null;
+  camera.following = null;
   updatePanel();
 });
 
@@ -325,6 +400,10 @@ window.addEventListener("keydown", (ev) => {
     setRunning(!running);
   }
   const tools: Tool[] = ["inspect", "meadow", "grazers", "hunters", "meteor"];
+  if (ev.key === "+" || ev.key === "=") zoomBy(1.5);
+  if (ev.key === "-") zoomBy(1 / 1.5);
+  if (ev.key === "0") camera.reset();
+  if (ev.key === "f" && selectedId !== null) camera.follow(selectedId);
   const n = Number(ev.key);
   if (n >= 1 && n <= tools.length) setTool(tools[n - 1]!);
 });
