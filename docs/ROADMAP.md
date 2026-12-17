@@ -23,9 +23,10 @@ Balance and depth
 - [x] Hunters crashed on some seeds. Structural fix (2026-12-16): digestion
       time instead of a "full" threshold, and prey hide in tall grass. Rescue
       migrations over 16 test worlds fell from 58 to 19 (12,000 ticks).
-- [ ] Remaining crashes: "ash" and "ember" still lose hunters. Next ideas:
-      carrion (hunters scavenge the dead), hunters evolving smaller when prey
-      shrinks (prey evolve to minimum size, which makes each kill tiny).
+- [x] "ember" crash fixed (2026-12-16): big hunters digest faster, so their
+      intake can cover their upkeep. Rescues on 32 fresh worlds: 25 → 15.
+      "ash" is a barren world and still needs rescues; left as a harsh world.
+- [ ] Carrion: hunters scavenge the dead, a buffer for lean times.
 - [ ] Sexual reproduction (mate with a nearby same-species partner) so traits mix.
 - [ ] Seasons: fertility that cycles, so strategies that win in summer lose in winter.
 - [ ] More genes with visible bodies: armour, camouflage, herd instinct.

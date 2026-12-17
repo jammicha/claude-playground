@@ -27,11 +27,33 @@ describe("predation balance", () => {
 
   it("hunters keep breeding instead of dying out on a world that used to lose them", () => {
     // "ember" lost its hunters within 5,000 ticks before handling time replaced
-    // the fixed satiety threshold.
+    // the fixed satiety threshold, and still needed rescues until big hunters
+    // digested faster (2026-12-16).
     const w = new World("ember");
     for (let i = 0; i < 6000; i++) w.step();
     const migrations = w.events.filter((e) => e.kind === "migration").length;
     expect(hunters(w).length).toBeGreaterThanOrEqual(6);
-    expect(migrations).toBeLessThanOrEqual(1);
+    expect(migrations).toBe(0);
+  });
+});
+
+describe("digestion", () => {
+  it("bigger hunters digest the same meal faster, so their intake keeps up with their upkeep", () => {
+    const w = new World("stomach");
+    const [small, big, preyA, preyB] = w.creatures;
+    small!.genome = { ...small!.genome, diet: 0.9, size: 1 };
+    big!.genome = { ...big!.genome, diet: 0.9, size: 2 };
+    for (const p of [preyA!, preyB!]) {
+      p.genome = { ...p.genome, size: 0.5 };
+      p.energy = 5;
+    }
+    small!.energy = big!.energy = 1;
+    // eatPrey is private; the cast reaches it so the rule can be tested in isolation.
+    const eat = (w as unknown as { eatPrey(c: unknown, p: unknown): void }).eatPrey.bind(w);
+    eat(small, preyA);
+    eat(big, preyB);
+    // Same meal, same energy gained, a quarter of the digestion time at twice the size.
+    expect(small!.digestUntil - w.tick).toBeGreaterThan(0);
+    expect(big!.digestUntil - w.tick).toBeCloseTo((small!.digestUntil - w.tick) / 4, 0);
   });
 });

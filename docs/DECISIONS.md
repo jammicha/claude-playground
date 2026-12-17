@@ -11,6 +11,24 @@ Short log of choices and why, newest first.
 - **Released creatures found a new species** so their fate is easy to follow
   in the species list and the chronicle.
 
+## 2026-12-16 (later): big hunters digest faster
+
+- **Cause on "ember".** Digestion time was 5 ticks per unit of energy for
+  every hunter, so no hunter could take in more than 0.2 energy a tick. A
+  size-1.7 hunter burns about 0.13 a tick standing still and 0.25 while
+  chasing, so big hunters sat at break-even and slowly starved beside 450
+  grazers that had evolved small and fast.
+- **Fix.** Digestion time divides by size squared, like upkeep and energy
+  storage, and the base is now 8 ticks for a size-1 hunter.
+- **Result.** On 32 worlds that were never used for tuning (`SEEDS=32`),
+  rescue migrations fell from 25 to 15 and coexistence rose from 80% to 82%.
+  "ember" now needs no rescue in 12,000 ticks.
+- **"ash" is a barren world** (its land holds about a third of the usual
+  plants), so its herd stays small and hunters still need rescuing. That is
+  fair for a harsh world, so it is left alone.
+- **Tried and dropped:** letting grazers eat a partial bite on poor land. It
+  helped big grazers on "ash" but raised migrations elsewhere.
+
 ## 2026-12-16: why hunters died out, and the fix
 
 - **Cause.** Hunters stopped hunting above 50% energy ("satiety"), but their
