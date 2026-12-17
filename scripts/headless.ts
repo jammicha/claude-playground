@@ -11,7 +11,7 @@ for (let i = 1; i <= ticks; i++) {
   if (i % 1000 === 0) {
     const s = world.samples[world.samples.length - 1]!;
     console.log(
-      `t=${i} plants=${s.plants} herb=${s.herbivores} carn=${s.carnivores} species=${s.species} gen=${world.maxGeneration} size=${s.meanSize.toFixed(2)} speed=${s.meanSpeed.toFixed(2)} sense=${s.meanSense.toFixed(0)}`,
+      `t=${i} plants=${s.plants} herb=${s.herbivores} carn=${s.carnivores} species=${s.species} gen=${world.maxGeneration} grazer size=${s.grazers?.size.toFixed(2) ?? "-"} hunter size=${s.hunters?.size.toFixed(2) ?? "-"}`,
     );
   }
 }

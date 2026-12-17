@@ -35,7 +35,7 @@ Watching
 - [x] Follow camera and zoom, so a selected creature stays centred. Drag to pan; the view wraps with the world.
 - [x] Family tree of species (phylogeny) drawn as it grows, with hover labels.
 - [ ] "Hall of fame": oldest, most children, most kills.
-- [ ] Trait-over-time chart (mean size, speed, sight).
+- [x] Trait-over-time chart (mean size, speed, sight), grazers and hunters separately.
 
 Playing
 - [x] God tools: paint meadow, release grazers or hunters, meteor strike.

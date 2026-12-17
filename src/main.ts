@@ -1,7 +1,7 @@
 import { GENES, GENE_NAMES, isCarnivore } from "./sim/genome";
 import { World, maxEnergy, type Creature, type Species } from "./sim/world";
 import { Camera, MAX_ZOOM } from "./ui/camera";
-import { CHART_LEGEND, drawPopulationChart } from "./ui/chart";
+import { CHART_LEGEND, drawPopulationChart, drawTraitChart } from "./ui/chart";
 import { Renderer, type Brush } from "./ui/renderer";
 import { drawTree, layoutTree, rowAt, type TreeRow } from "./ui/tree";
 import { hashForSeed, randomSeed, seedFromHash } from "./ui/seed";
@@ -100,6 +100,11 @@ function updatePanel(): void {
   $("stats").replaceChildren(...stats.map(([k, v]) => el("div", {}, el("dt", {}, k), el("dd", {}, v))));
 
   drawPopulationChart($<HTMLCanvasElement>("chart"), world.samples);
+  drawTraitChart($<HTMLCanvasElement>("traits"), world.samples, GENES);
+  const last = world.samples[world.samples.length - 1];
+  const describe = (label: string, m: { size: number; speed: number; sense: number } | null | undefined) =>
+    m ? `${label}: size ${m.size.toFixed(2)}, speed ${m.speed.toFixed(2)}, sight ${m.sense.toFixed(0)}` : `${label}: none`;
+  $("traits-now").textContent = `${describe("Grazers", last?.grazers)} · ${describe("Hunters", last?.hunters)}`;
 
   $("species").replaceChildren(
     ...living.slice(0, 8).map((sp) =>

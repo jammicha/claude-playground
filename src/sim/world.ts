@@ -77,9 +77,15 @@ export interface StatSample {
   herbivores: number;
   carnivores: number;
   species: number;
-  meanSize: number;
-  meanSpeed: number;
-  meanSense: number;
+  /** Mean body traits of each diet group, or null while the group is empty. */
+  grazers: TraitMeans | null;
+  hunters: TraitMeans | null;
+}
+
+export interface TraitMeans {
+  size: number;
+  speed: number;
+  sense: number;
 }
 
 export interface WorldEvent {
@@ -553,28 +559,26 @@ export class World {
 
   private recordSample(): void {
     this.updateSpecies();
-    let herb = 0;
-    let carn = 0;
-    let size = 0;
-    let speed = 0;
-    let sense = 0;
+    const sums = { grazers: { n: 0, size: 0, speed: 0, sense: 0 }, hunters: { n: 0, size: 0, speed: 0, sense: 0 } };
     for (const c of this.creatures) {
-      if (c.genome.diet >= CARNIVORE_DIET) carn++;
-      else herb++;
-      size += c.genome.size;
-      speed += c.genome.speed;
-      sense += c.genome.sense;
+      const acc = c.genome.diet >= CARNIVORE_DIET ? sums.hunters : sums.grazers;
+      acc.n++;
+      acc.size += c.genome.size;
+      acc.speed += c.genome.speed;
+      acc.sense += c.genome.sense;
     }
-    const n = Math.max(1, this.creatures.length);
+    const means = (a: { n: number; size: number; speed: number; sense: number }): TraitMeans | null =>
+      a.n === 0 ? null : { size: a.size / a.n, speed: a.speed / a.n, sense: a.sense / a.n };
+    const herb = sums.grazers.n;
+    const carn = sums.hunters.n;
     this.samples.push({
       tick: this.tick,
       plants: Math.round(this.food.cover() * 100),
       herbivores: herb,
       carnivores: carn,
       species: this.livingSpecies().length,
-      meanSize: size / n,
-      meanSpeed: speed / n,
-      meanSense: sense / n,
+      grazers: means(sums.grazers),
+      hunters: means(sums.hunters),
     });
     if (this.samples.length > MAX_SAMPLES) {
       // Halve resolution instead of dropping old history, so the chart always spans the whole run.

@@ -21,6 +21,7 @@ npm run dev      # open the printed URL
 - **Play god** with the tools on the map (keys 1 to 5): paint lush **meadow**,
   release a new **grazer** or **hunter** species, or drop a **meteor**.
 - **World dials** turn plant growth (famine to plenty) and mutation (frozen to chaos) up or down live.
+- **Evolution** chart shows grazers' and hunters' average size, speed and sight over the run, each on the gene's full range.
 - **Family tree** in the side panel shows every species that took hold: time runs left to right, branches show splits, and pointing at a line names it.
 - **Space** pauses. The speed buttons run up to 40 ticks per frame.
 - **World** takes any name (`coral`, `my-cat`, …). **Share** copies a link to it.
